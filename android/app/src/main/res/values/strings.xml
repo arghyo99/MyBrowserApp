@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">my-browser-app</string>
+    <string name="title_activity_main">my-browser-app</string>
+    <string name="package_name">com.mybrowser.app</string>
+    <string name="custom_url_scheme">com.mybrowser.app</string>
+</resources>

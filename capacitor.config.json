@@ -1,0 +1,5 @@
+{
+  "appId": "com.mybrowser.app",
+  "appName": "my-browser-app",
+  "webDir": "dist"
+}
