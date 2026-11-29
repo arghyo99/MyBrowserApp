@@ -1,13 +1,158 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>my-browser-app</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Halo World</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-[radial-gradient(circle_at_top,#12284c_0%,#060b16_70%)] text-white flex flex-col items-center justify-between px-3.5 py-4 select-none">
+
+  <!-- Top Header -->
+  <header class="w-full max-w-[440px] text-center py-2.5 px-4 rounded-2xl bg-[#0a162c]/90 border border-sky-400/50 shadow-[0_0_18px_rgba(14,165,233,0.28)]">
+    <h1 class="text-[22px] font-bold tracking-wide text-white">Halo World</h1>
+  </header>
+
+  <!-- Middle Clean Browser Box (No URL bar shown) -->
+  <main class="flex-1 w-full max-w-[440px] my-3.5 p-2 rounded-[22px] bg-white/15 border border-slate-300/35 flex flex-col min-h-[430px] overflow-hidden shadow-xl">
+    <iframe
+      id="autoBrowser"
+      src=""
+      class="w-full h-full flex-1 rounded-2xl bg-slate-50 border-0"
+      allow="clipboard-read; clipboard-write"
+    ></iframe>
+  </main>
+
+  <!-- Bottom Control Dock -->
+  <footer class="w-full max-w-[440px] px-3.5 py-3 rounded-2xl bg-slate-900/90 border border-slate-400/30 flex items-center justify-between gap-2.5 shadow-lg">
+    <button
+      id="startBtn"
+      type="button"
+      class="flex-1 py-3 px-3 rounded-xl font-bold text-base text-white bg-gradient-to-b from-green-500 to-green-700 shadow-[0_0_14px_rgba(34,197,94,0.45)] active:scale-95 transition"
+    >
+      Start
+    </button>
+
+    <button
+      id="stopBtn"
+      type="button"
+      class="flex-1 py-3 px-3 rounded-xl font-bold text-base text-white bg-gradient-to-b from-red-500 to-red-700 shadow-[0_0_14px_rgba(239,68,68,0.4)] active:scale-95 transition"
+    >
+      Stop
+    </button>
+
+    <button
+      id="settingBtn"
+      type="button"
+      class="px-2.5 py-1.5 rounded-xl text-slate-200 hover:text-white flex flex-col items-center gap-0.5 active:scale-95 transition"
+    >
+      <span class="text-xl leading-none">⚙</span>
+      <span class="text-xs font-semibold">Setting</span>
+    </button>
+  </footer>
+
+  <!-- Setting Modal -->
+  <div id="settingModal" class="fixed inset-0 bg-slate-950/80 hidden items-center justify-center p-4 z-50">
+    <div class="w-full max-w-[380px] bg-slate-900 border border-slate-400/35 rounded-2xl p-4 flex flex-col gap-3">
+      <h2 class="text-base font-bold text-white">Automation Setting</h2>
+      <label for="targetUrlInput" class="text-xs text-slate-300">Target Link</label>
+      <input
+        id="targetUrlInput"
+        type="url"
+        class="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-white text-sm focus:outline-none focus:border-sky-400"
+      />
+      <div class="flex gap-2.5 pt-1">
+        <button
+          id="saveSettingBtn"
+          type="button"
+          class="flex-1 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 font-bold text-sm text-white"
+        >
+          Save
+        </button>
+        <button
+          id="closeSettingBtn"
+          type="button"
+          class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 font-semibold text-sm text-white"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const INITIAL_META_URL = "https://auth.meta.com/?waterfall_id=d642cb87-9cb0-49b2-b9a5-03cbc753c690&redirect_uri=https://auth.meta.com/oidc/?app_id=1522763855472543&redirect_uri=https%3A%2F%2Fauth.meta.ai%2Fecto&response_type=code&scope=openid%2Blinking&state=eyJjc3JmX3Rva2VuIjoic0ZkbmR0QTRXRGx5TUR1THNvV2s1NTg5MzBqWGp4UXNHSXF3N1VUNnVTZyIsInJlZGlyZWN0X3RvIjoiaHR0cHM6Ly93d3cubWV0YS5haS9vaWRjL2NhbGxiYWNrIiwic3RhcnRlZF9hdCI6MTc5MjM1NDI0NTAyOCwid2F0ZXJmYWxsX2lkIjoiZDY0MmNiODctOWNiMC00OWIyLWI5YTUtMDNjYmM3NTNjNjkwIn0%3D&waterfall_id=d642cb87-9cb0-49b2-b9a5-03cbc753c690&code_challenge=oA4rUpITLXG3vn3S1vT71nwSXu84ulzZ6oVNv7T6u2k&code_challenge_method=S256&source_app_id=1522763855472543&force_reauth=0&rcs=ATqaLYJnNa3bS1wWGdrSEaGWSwn9-LQNzYYW0FExpcQLYTGOs-aL2YYW7Nu2u9xKSRZujwRhbSqo0aEwF2LwYN5gjdCV4hhN5zhW9d3WSXp9_4_zkb03fJ7W_BaTFF62GX0uFqzliFjWANQc_tpzOpQ5pHJrLaQixozHEV1PdXen92Na5llbky6nuKe83gePn5nVfzY_SVd1T1JJMnvIIRnBs5aLkA6mT3-NOYDLtLbC6x0JgWM3GlbQ0A47KIpQvHIic9JztudsRQ";
+
+    let targetUrl = localStorage.getItem("halo_meta_url") || INITIAL_META_URL;
+    let isRunning = false;
+    let loopTimer = null;
+
+    const autoBrowser = document.getElementById("autoBrowser");
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const settingBtn = document.getElementById("settingBtn");
+    const settingModal = document.getElementById("settingModal");
+    const targetUrlInput = document.getElementById("targetUrlInput");
+    const saveSettingBtn = document.getElementById("saveSettingBtn");
+    const closeSettingBtn = document.getElementById("closeSettingBtn");
+
+    function clearLoop() {
+      if (loopTimer) {
+        clearTimeout(loopTimer);
+        loopTimer = null;
+      }
+    }
+
+    function runAutomationLoop() {
+      if (!isRunning) return;
+      // এখানে আপনার অটোমেশন ধাপগুলো যুক্ত করবেন
+      loopTimer = setTimeout(() => {
+        if (!isRunning) return;
+        runAutomationLoop();
+      }, 3000);
+    }
+
+    // পেজ ওপেন হলেই বাক্সে লিংকটি লোড করে রাখা
+    window.addEventListener("DOMContentLoaded", () => {
+      autoBrowser.src = targetUrl;
+    });
+
+    startBtn.addEventListener("click", () => {
+      clearLoop();
+      isRunning = true;
+      autoBrowser.src = targetUrl;
+      runAutomationLoop();
+    });
+
+    stopBtn.addEventListener("click", () => {
+      isRunning = false;
+      clearLoop();
+      autoBrowser.src = "about:blank";
+    });
+
+    settingBtn.addEventListener("click", () => {
+      targetUrlInput.value = targetUrl;
+      settingModal.classList.remove("hidden");
+      settingModal.classList.add("flex");
+    });
+
+    closeSettingBtn.addEventListener("click", () => {
+      settingModal.classList.add("hidden");
+      settingModal.classList.remove("flex");
+    });
+
+    saveSettingBtn.addEventListener("click", () => {
+      const val = targetUrlInput.value.trim();
+      if (val) {
+        targetUrl = val.startsWith("http") ? val : `https://${val}`;
+        localStorage.setItem("halo_meta_url", targetUrl);
+        autoBrowser.src = targetUrl;
+      }
+      settingModal.classList.add("hidden");
+      settingModal.classList.remove("flex");
+    });
+  </script>
+</body>
 </html>
+
+  
