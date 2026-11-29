@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 const INITIAL_META_URL =
   "https://auth.meta.com/?waterfall_id=d642cb87-9cb0-49b2-b9a5-03cbc753c690&redirect_uri=https://auth.meta.com/oidc/?app_id=1522763855472543&redirect_uri=https%3A%2F%2Fauth.meta.ai%2Fecto&response_type=code&scope=openid%2Blinking&state=eyJjc3JmX3Rva2VuIjoic0ZkbmR0QTRXRGx5TUR1THNvV2s1NTg5MzBqWGp4UXNHSXF3N1VUNnVTZyIsInJlZGlyZWN0X3RvIjoiaHR0cHM6Ly93d3cubWV0YS5haS9vaWRjL2NhbGxiYWNrIiwic3RhcnRlZF9hdCI6MTc5MjM1NDI0NTAyOCwid2F0ZXJmYWxsX2lkIjoiZDY0MmNiODctOWNiMC00OWIyLWI5YTUtMDNjYmM3NTNjNjkwIn0%3D&waterfall_id=d642cb87-9cb0-49b2-b9a5-03cbc753c690&code_challenge=oA4rUpITLXG3vn3S1vT71nwSXu84ulzZ6oVNv7T6u2k&code_challenge_method=S256&source_app_id=1522763855472543&force_reauth=0&rcs=ATqaLYJnNa3bS1wWGdrSEaGWSwn9-LQNzYYW0FExpcQLYTGOs-aL2YYW7Nu2u9xKSRZujwRhbSqo0aEwF2LwYN5gjdCV4hhN5zhW9d3WSXp9_4_zkb03fJ7W_BaTFF62GX0uFqzliFjWANQc_tpzOpQ5pHJrLaQixozHEV1PdXen92Na5llbky6nuKe83gePn5nVfzY_SVd1T1JJMnvIIRnBs5aLkA6mT3-NOYDLtLbC6x0JgWM3GlbQ0A47KIpQvHIic9JztudsRQ";
 
+const META_ENTRY_URL = "https://www.meta.ai/";
 const MUSE_URL = "https://muse.ai/#weblink";
 const MAIL_API_KEY = "pub_nRn1hUwpdmZvxQNVWDfoXgKyF7dIm9nRIIIt1qDw";
 const PROFILE_LIMIT = 24;
@@ -22,7 +23,7 @@ const ANDROID_UAS = [
 ];
 
 const DEFAULT_SETTINGS = {
-  targetUrl: INITIAL_META_URL,
+  targetUrl: META_ENTRY_URL,
   uploadMethod: "method5",
   method4Base: "method2",
   method5Base: "method2",
@@ -100,7 +101,7 @@ const jsHasPasswordInput = `(function(){var nodes=${jsWalker};try{for(var i=0;i<
 
 const jsClickAny = (texts) => {
   const arr = texts.map((t) => String(t).toLowerCase());
-  return `(function(){var nodes=${jsWalker};var arr=${JSON.stringify(arr)};for(var i=0;i<nodes.length;i++){var el=nodes[i];var tag=el.tagName;var isTarget=tag==='BUTTON'||tag==='A'||tag==='INPUT'||tag==='DIV'||tag==='SPAN'||el.getAttribute('role')==='button';if(!isTarget)continue;var txt=((el.innerText||el.value||'')+'').replace(/\\s+/g,' ').trim().toLowerCase();var hit=false;for(var j=0;j<arr.length;j++){if(txt.indexOf(arr[j])!==-1){hit=true;break;}}if(!hit)continue;var r=el.getBoundingClientRect();if(r.width<2||r.height<2)continue;var W=el.ownerDocument.defaultView||window;var cs=W.getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0)continue;try{el.scrollIntoView({block:'center',inline:'center'});}catch(e){}try{el.click();return true;}catch(e){}try{el.dispatchEvent(new W.MouseEvent('click',{bubbles:true}));return true;}catch(e){}}return false;})()`;
+  return `(function(){var nodes=${jsWalker};var arr=${JSON.stringify(arr)};var best=null,bestScore=1e18;for(var i=0;i<nodes.length;i++){var el=nodes[i];var tag=el.tagName;var isTarget=tag==='BUTTON'||tag==='A'||tag==='INPUT'||tag==='DIV'||tag==='SPAN'||el.getAttribute('role')==='button';if(!isTarget)continue;var txt=((el.innerText||el.value||'')+'').replace(/\\s+/g,' ').trim().toLowerCase();var hit=-1;for(var j=0;j<arr.length;j++){if(txt.indexOf(arr[j])!==-1){hit=j;break;}}if(hit<0)continue;var r=el.getBoundingClientRect();if(r.width<2||r.height<2)continue;var W=el.ownerDocument.defaultView||window;var cs=W.getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0)continue;var role=el.getAttribute('role');var priority=(tag==='BUTTON'||tag==='A'||tag==='INPUT'||(tag==='DIV'&&role==='button'))?0:(tag==='DIV'?1:2);var exact=txt===arr[hit]?0:1;var score=priority*1e15+exact*1e12+txt.length*1e6+Math.max(0,r.width*r.height);if(score<bestScore){best=el;bestScore=score;}}if(!best)return false;try{best.scrollIntoView({block:'center',inline:'center'});}catch(e){}try{best.click();return true;}catch(e){}try{best.dispatchEvent(new (best.ownerDocument.defaultView||window).MouseEvent('click',{bubbles:true}));return true;}catch(e){}return false;})()`;
 };
 
 const jsClickNextContinue = `(function(){var nodes=${jsWalker};var best=null,bestRank=99;for(var i=0;i<nodes.length;i++){var el=nodes[i];if(el.disabled||el.getAttribute('aria-disabled')==='true')continue;var txt=((el.innerText||el.value||'')+'').replace(/\\s+/g,' ').trim().toLowerCase();var rank=99;if(txt==='next')rank=0;else if(txt==='continue')rank=1;else if(txt.indexOf('next')!==-1)rank=2;else if(txt.indexOf('continue')!==-1)rank=3;if(rank>=bestRank)continue;var r=el.getBoundingClientRect();if(r.width<2||r.height<2)continue;var W=el.ownerDocument.defaultView||window;var cs=W.getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0)continue;best=el;bestRank=rank;}if(!best)return false;try{best.scrollIntoView({block:'center',inline:'center'});}catch(e){}try{best.click();return true;}catch(e){}return false;})()`;
@@ -242,7 +243,12 @@ const mergeSettings = (raw) => {
   try {
     const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
     if (!parsed || typeof parsed !== "object") return { ...DEFAULT_SETTINGS };
-    return { ...DEFAULT_SETTINGS, ...parsed };
+    const merged = { ...DEFAULT_SETTINGS, ...parsed };
+    const savedUrl = String(merged.targetUrl || "");
+    if (!savedUrl || savedUrl === INITIAL_META_URL || savedUrl.includes("auth.meta.com")) {
+      merged.targetUrl = META_ENTRY_URL;
+    }
+    return merged;
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
@@ -667,7 +673,67 @@ export default function App() {
     const ua = pickUserAgent(settings.uaMode, settings.customUserAgent);
     logP(profile, `${reason} - profile clear + new UA + restart (${state.restarts}/3)`, "warning");
     callNative("clearProfileData", profile);
-    callNativeProfile("startSession", profile, settings.targetUrl, ua, false);
+    callNativeProfile("startSession", profile, META_ENTRY_URL, ua, false);
+    return true;
+  };
+
+  const enterMetaLogin = async (token, state, profile) => {
+    const stepTimeout = Math.max(15000, Number(settings.pageWaitSeconds) * 1000 || 120000);
+    setProfileStatus(profile, "Opening Meta", "www.meta.ai → Log in");
+    logP(profile, "Fast entry: loading www.meta.ai", "info");
+    callNativeProfile("loadUrl", profile, META_ENTRY_URL);
+
+    const loginClicked = await waitOptional(
+      "meta.ai Log in",
+      async () => {
+        const has = await evalJsFor(jsHasAnyText(["Log in", "Log In"]), profile);
+        if (has !== true && has !== "true") return false;
+        const clicked = await evalJsFor(jsClickAny(["Log in", "Log In"]), profile);
+        return clicked === true || clicked === "true";
+      },
+      stepTimeout,
+      state,
+      token,
+      profile
+    );
+
+    if (!loginClicked) {
+      const ready = await evalJsFor(jsHasVisibleTextInput, profile);
+      if (ready === true || ready === "true") {
+        logP(profile, "Fast entry: login form already open", "info");
+        return true;
+      }
+      logP(profile, "meta.ai Log in button paoa gelo na", "warning");
+      return false;
+    }
+
+    logP(profile, "Fast entry: Log in clicked", "success");
+    const optionClicked = await waitOptional(
+      "mobile number or email option",
+      async () => {
+        const has = await evalJsFor(jsHasAnyText(["Use mobile number or email address"]), profile);
+        if (has !== true && has !== "true") return false;
+        const clicked = await evalJsFor(jsClickAny(["Use mobile number or email address"]), profile);
+        return clicked === true || clicked === "true";
+      },
+      stepTimeout,
+      state,
+      token,
+      profile
+    );
+
+    if (!optionClicked) {
+      const ready = await evalJsFor(jsHasVisibleTextInput, profile);
+      if (ready === true || ready === "true") {
+        logP(profile, "Fast entry: email input already ready", "info");
+        return true;
+      }
+      logP(profile, "Use mobile number or email address option paoa gelo na", "warning");
+      return false;
+    }
+
+    logP(profile, "Fast entry complete: email login open", "success");
+    setProfileStatus(profile, "Login ready", "email login open");
     return true;
   };
 
@@ -1444,6 +1510,8 @@ export default function App() {
         logP(profile, `Fresh mail: ${mail.email}`, "success");
         setProfileStatus(profile, "Running", `${method === "method1" ? "Method-1" : "Method-5"} cycle ${state.cycle + 1}`);
 
+        const entryOk = await enterMetaLogin(token, state, profile);
+        if (!entryOk) throw new WatchdogError("meta.ai login entry");
         await runMetaCreationPass(token, state, mail, profile);
         if (method === "method1") {
           await runMethod1Finish(token, state, mail, profile);
@@ -1514,7 +1582,7 @@ export default function App() {
       runTokensRef.current[profile] = token;
       const ua = pickUserAgent(settings.uaMode, settings.customUserAgent);
       logP(profile, `Start · ${profileMethodLabel(profile)} · UA generated`, "success");
-      callNativeProfile("startSession", profile, settings.targetUrl, ua, false);
+      callNativeProfile("startSession", profile, META_ENTRY_URL, ua, false);
       runEngine(token, profile).catch((error) =>
         logP(profile, `Engine error: ${error && error.message ? error.message : error}`, "error")
       );
@@ -1564,11 +1632,14 @@ export default function App() {
   const saveSetting = () => {
     if (!draft) return;
     const cleaned = (draft.targetUrl || "").trim();
-    const targetUrl = cleaned
+    let targetUrl = cleaned
       ? cleaned.startsWith("http")
         ? cleaned
         : `https://${cleaned}`
       : settings.targetUrl;
+    if (!targetUrl || targetUrl === INITIAL_META_URL || targetUrl.includes("auth.meta.com")) {
+      targetUrl = META_ENTRY_URL;
+    }
 
     const next = {
       ...DEFAULT_SETTINGS,
@@ -1622,7 +1693,7 @@ export default function App() {
     syncBox();
     callNative("showProfile", target);
     callNative("clearProfileData", target);
-    callNativeProfile("startSession", target, settings.targetUrl, ua, false);
+    callNativeProfile("startSession", target, META_ENTRY_URL, ua, false);
 
     const token = ++tokenSeqRef.current;
     runTokensRef.current[target] = token;
