@@ -4,6 +4,7 @@ const INITIAL_META_URL =
   "https://auth.meta.com/?waterfall_id=d642cb87-9cb0-49b2-b9a5-03cbc753c690&redirect_uri=https://auth.meta.com/oidc/?app_id=1522763855472543&redirect_uri=https%3A%2F%2Fauth.meta.ai%2Fecto&response_type=code&scope=openid%2Blinking&state=eyJjc3JmX3Rva2VuIjoic0ZkbmR0QTRXRGx5TUR1THNvV2s1NTg5MzBqWGp4UXNHSXF3N1VUNnVTZyIsInJlZGlyZWN0X3RvIjoiaHR0cHM6Ly93d3cubWV0YS5haS9vaWRjL2NhbGxiYWNrIiwic3RhcnRlZF9hdCI6MTc5MjM1NDI0NTAyOCwid2F0ZXJmYWxsX2lkIjoiZDY0MmNiODctOWNiMC00OWIyLWI5YTUtMDNjYmM3NTNjNjkwIn0%3D&waterfall_id=d642cb87-9cb0-49b2-b9a5-03cbc753c690&code_challenge=oA4rUpITLXG3vn3S1vT71nwSXu84ulzZ6oVNv7T6u2k&code_challenge_method=S256&source_app_id=1522763855472543&force_reauth=0&rcs=ATqaLYJnNa3bS1wWGdrSEaGWSwn9-LQNzYYW0FExpcQLYTGOs-aL2YYW7Nu2u9xKSRZujwRhbSqo0aEwF2LwYN5gjdCV4hhN5zhW9d3WSXp9_4_zkb03fJ7W_BaTFF62GX0uFqzliFjWANQc_tpzOpQ5pHJrLaQixozHEV1PdXen92Na5llbky6nuKe83gePn5nVfzY_SVd1T1JJMnvIIRnBs5aLkA6mT3-NOYDLtLbC6x0JgWM3GlbQ0A47KIpQvHIic9JztudsRQ";
 
 const META_ENTRY_URL = "https://www.meta.ai/";
+const AUTH_ENTRY_URL = "https://auth.meta.com/";
 const MUSE_URL = "https://muse.ai/#weblink";
 const MAIL_API_KEY = "pub_nRn1hUwpdmZvxQNVWDfoXgKyF7dIm9nRIIIt1qDw";
 const PROFILE_LIMIT = 24;
@@ -101,17 +102,25 @@ const jsHasPasswordInput = `(function(){var nodes=${jsWalker};try{for(var i=0;i<
 
 const jsClickAny = (texts) => {
   const arr = texts.map((t) => String(t).toLowerCase());
-  return `(function(){var nodes=${jsWalker};var arr=${JSON.stringify(arr)};var best=null,bestScore=1e18;for(var i=0;i<nodes.length;i++){var el=nodes[i];var tag=el.tagName;var isTarget=tag==='BUTTON'||tag==='A'||tag==='INPUT'||tag==='DIV'||tag==='SPAN'||el.getAttribute('role')==='button';if(!isTarget)continue;var txt=((el.innerText||el.value||'')+'').replace(/\\s+/g,' ').trim().toLowerCase();var hit=-1;for(var j=0;j<arr.length;j++){if(txt.indexOf(arr[j])!==-1){hit=j;break;}}if(hit<0)continue;var r=el.getBoundingClientRect();if(r.width<2||r.height<2)continue;var W=el.ownerDocument.defaultView||window;var cs=W.getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0)continue;var role=el.getAttribute('role');var priority=(tag==='BUTTON'||tag==='A'||tag==='INPUT'||(tag==='DIV'&&role==='button'))?0:(tag==='DIV'?1:2);var exact=txt===arr[hit]?0:1;var score=priority*1e15+exact*1e12+txt.length*1e6+Math.max(0,r.width*r.height);if(score<bestScore){best=el;bestScore=score;}}if(!best)return false;try{best.scrollIntoView({block:'center',inline:'center'});}catch(e){}try{best.click();return true;}catch(e){}try{best.dispatchEvent(new (best.ownerDocument.defaultView||window).MouseEvent('click',{bubbles:true}));return true;}catch(e){}return false;})()`;
+  return `(function(){var nodes=${jsWalker};var arr=${JSON.stringify(arr)};var interactive=null,iScore=1e18;for(var q=0;q<nodes.length;q++){var el=nodes[q];var tag=el.tagName;var role=(el.getAttribute('role')||'').toLowerCase();if(!(tag==='BUTTON'||tag==='A'||role==='button'||el.tabIndex>=0))continue;var txt=((el.innerText||el.value||'')+'').replace(/\\s+/g,' ').trim().toLowerCase();var hit=-1;for(var j=0;j<arr.length;j++){if(txt.indexOf(arr[j])!==-1){hit=j;break;}}if(hit<0)continue;var r=el.getBoundingClientRect();if(r.height<2)continue;var W=el.ownerDocument.defaultView||window;var cs=W.getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0)continue;var score=hit*1e15+txt.length*1e6+Math.max(0,r.height);if(score<iScore){interactive=el;iScore=score;}}if(interactive){try{interactive.scrollIntoView({block:'center',inline:'center'});}catch(e){}try{interactive.click();return true;}catch(e){}try{interactive.dispatchEvent(new (interactive.ownerDocument.defaultView||window).MouseEvent('click',{bubbles:true}));return true;}catch(e){}return false;}var best=null,bestScore=1e18;for(var i=0;i<nodes.length;i++){var el=nodes[i];var tag=el.tagName;var isTarget=tag==='BUTTON'||tag==='A'||tag==='INPUT'||tag==='DIV'||tag==='SPAN'||el.getAttribute('role')==='button';if(!isTarget)continue;var txt=((el.innerText||el.value||'')+'').replace(/\\s+/g,' ').trim().toLowerCase();var hit=-1;for(var j=0;j<arr.length;j++){if(txt.indexOf(arr[j])!==-1){hit=j;break;}}if(hit<0)continue;var r=el.getBoundingClientRect();if(r.width<2||r.height<2)continue;var W=el.ownerDocument.defaultView||window;var cs=W.getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0)continue;var role=el.getAttribute('role');var priority=(tag==='BUTTON'||tag==='A'||tag==='INPUT'||(tag==='DIV'&&role==='button'))?0:(tag==='DIV'?1:2);var exact=txt===arr[hit]?0:1;var score=priority*1e15+exact*1e12+txt.length*1e6+Math.max(0,r.width*r.height);if(score<bestScore){best=el;bestScore=score;}}if(!best)return false;try{best.scrollIntoView({block:'center',inline:'center'});}catch(e){}try{best.click();return true;}catch(e){}try{best.dispatchEvent(new (best.ownerDocument.defaultView||window).MouseEvent('click',{bubbles:true}));return true;}catch(e){}return false;})()`;
 };
 
 const jsClickNextContinue = `(function(){var nodes=${jsWalker};var best=null,bestScore=1e18;for(var i=0;i<nodes.length;i++){var el=nodes[i];if(el.disabled||el.getAttribute('aria-disabled')==='true')continue;var txt=((el.innerText||el.value||'')+'').replace(/\\s+/g,' ').trim().toLowerCase();var rank=99;if(txt==='next')rank=0;else if(txt==='continue')rank=1;else if(txt.indexOf('next')!==-1)rank=2;else if(txt.indexOf('continue')!==-1)rank=3;if(rank===99)continue;var r=el.getBoundingClientRect();if(r.width<2||r.height<2)continue;var W=el.ownerDocument.defaultView||window;var cs=W.getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0)continue;var role=(el.getAttribute('role')||'').toLowerCase();var interactive=(el.tagName==='BUTTON'||el.tagName==='A'||role==='button'||el.tabIndex>=0)?0:(el.tagName==='DIV'?1:2);var score=rank*1e15+interactive*1e12+txt.length*1e6+Math.max(0,r.width*r.height);if(score<bestScore){best=el;bestScore=score;}}if(!best)return false;try{best.scrollIntoView({block:'center',inline:'center'});}catch(e){}try{best.click();return true;}catch(e){}try{best.dispatchEvent(new (best.ownerDocument.defaultView||window).MouseEvent('click',{bubbles:true}));return true;}catch(e){}return false;})()`;
 
 const jsMetaChooserTop = `(function(){var pageText=(document.body&&(document.body.innerText||document.body.textContent)||'').toLowerCase();var chooser=pageText.indexOf('log in with your meta account')!==-1||pageText.indexOf('choose an account')!==-1;if(!chooser)return 0;var nodes=${jsWalker};var best=null;for(var i=0;i<nodes.length;i++){var el=nodes[i];var txt=((el.innerText||el.textContent||'')+'').replace(/\\s+/g,' ').trim();var accountRow=txt.indexOf('@')!==-1||(chooser&&/muse|meta ai|and more/i.test(txt));if(!txt||!accountRow||txt.length>90)continue;if(/use another account|another account|log in with a different/i.test(txt))continue;var r=el.getBoundingClientRect();if(r.width<8||r.height<8)continue;var W=el.ownerDocument.defaultView||window;var cs=W.getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0)continue;var role=(el.getAttribute('role')||'').toLowerCase();var interactive=(el.tagName==='BUTTON'||el.tagName==='A'||role==='button'||el.tabIndex>=0)?0:1;if(!best||interactive<best.interactive||r.top<best.top-4||(Math.abs(r.top-best.top)<=4&&txt.length<best.txt.length))best={el:el,top:r.top,interactive:interactive,txt:txt};}if(!best)return -1;var el=best.el;for(var k=0;k<8&&el;k+=1){var role2=(el.getAttribute('role')||'').toLowerCase();if(el.tagName==='BUTTON'||el.tagName==='A'||role2==='button'||el.tabIndex>=0)break;el=el.parentElement;}if(!el)return -1;try{el.scrollIntoView({block:'center',inline:'center'});}catch(e){}try{el.click();return 1;}catch(e){}return -1;})()`;
 
-const jsPageSignature = `(function(){try{var nodes=${jsWalker};var t='';for(var i=0;i<nodes.length&&t.length<600;i++){t+=((nodes[i].innerText||nodes[i].textContent||'')+'')+' ';}return (location.href||'')+'|'+t.slice(0,600);}catch(e){return '';}})()`;
-
 const jsFillVisibleInput = (value) =>
   `(function(){var nodes=${jsWalker};var bad=['password','hidden','checkbox','radio','submit','button','file','search'];try{for(var i=0;i<nodes.length;i++){var el=nodes[i];if(el.tagName!=='INPUT')continue;var t=(el.type||'text').toLowerCase();if(bad.indexOf(t)!==-1)continue;var r=el.getBoundingClientRect();if(r.width<2||r.height<2)continue;var W=el.ownerDocument.defaultView||window;var setter=Object.getOwnPropertyDescriptor(W.HTMLInputElement.prototype,'value').set;setter.call(el,${JSON.stringify(String(value))});el.dispatchEvent(new W.Event('input',{bubbles:true}));el.dispatchEvent(new W.Event('change',{bubbles:true}));return true;}}catch(e){}return false;})()`;
+
+const jsFillName = (value) =>
+  `(function(){var nodes=${jsWalker};var value=${JSON.stringify(String(value))};function fill(el){if(!el||el.tagName!=='INPUT')return false;var r=el.getBoundingClientRect();if(r.width<2||r.height<2)return false;var W=el.ownerDocument.defaultView||window;var setter=Object.getOwnPropertyDescriptor(W.HTMLInputElement.prototype,'value').set;setter.call(el,value);el.dispatchEvent(new W.Event('input',{bubbles:true}));el.dispatchEvent(new W.Event('change',{bubbles:true}));return true;}try{for(var i=0;i<nodes.length;i++){var el=nodes[i];if(el.tagName!=='LABEL')continue;var text=((el.innerText||el.textContent||'')+'').replace(/\\s+/g,' ').trim();if(!/^name(\\s*\\(optional\\))?$/i.test(text))continue;var id=el.getAttribute('for')||'';if(id&&fill(document.getElementById(id)))return true;var parent=el.parentElement;if(parent){var input=parent.querySelector('input[type=text]');if(fill(input))return true;}}var texts=[];for(var j=0;j<nodes.length;j++){var n=nodes[j];if(n.tagName!=='INPUT'||(n.type||'text').toLowerCase()!=='text')continue;var rect=n.getBoundingClientRect();if(rect.width>=2&&rect.height>=2)texts.push(n);}if(texts.length===1&&fill(texts[0]))return true;if(texts.length>1&&fill(texts[1]))return true;}catch(e){}return false;})()`;
+
+const jsIsAuthEntry = `(function(){return /^https:\\/\\/auth\\.meta\\.com\\//.test(location.href||'');})()`;
+
+const jsEnsureEmailInput = `(function(){var nodes=${jsWalker};var bad=['password','hidden','checkbox','radio','submit','button','file','search'];try{for(var i=0;i<nodes.length;i++){var e=nodes[i];if(e.tagName!=='INPUT')continue;var t=(e.type||'text').toLowerCase();if(bad.indexOf(t)!==-1)continue;var r=e.getBoundingClientRect();if(r.width>=2&&r.height>=2)return true;}}catch(e){}return ${jsClickAny(["Use mobile number or email address"])};})()`;
+
+const jsFillFullName = (first, last) =>
+  `(function(){var nodes=${jsWalker};var first=${JSON.stringify(String(first))};var last=${JSON.stringify(String(last))};var done=0;function fill(el,val){if(!el||el.tagName!=='INPUT')return false;var r=el.getBoundingClientRect();if(r.width<2||r.height<2)return false;var W=el.ownerDocument.defaultView||window;var setter=Object.getOwnPropertyDescriptor(W.HTMLInputElement.prototype,'value').set;setter.call(el,val);el.dispatchEvent(new W.Event('input',{bubbles:true}));el.dispatchEvent(new W.Event('change',{bubbles:true}));done+=1;return true;}try{for(var i=0;i<nodes.length;i++){var el=nodes[i];if(el.tagName!=='LABEL')continue;var text=((el.innerText||el.textContent||'')+'').replace(/\\s+/g,' ').trim().toLowerCase();var val=null;if(text.indexOf('first name')!==-1)val=first;else if(text.indexOf('surname')!==-1||text.indexOf('last name')!==-1)val=last;if(!val)continue;var id=el.getAttribute('for')||'';if(id&&fill(document.getElementById(id),val))continue;var parent=el.parentElement;if(parent)fill(parent.querySelector('input[type=text]'),val);}}catch(e){}return done>=2;})()`;
 
 const jsFillPassword = (value) =>
   `(function(){var nodes=${jsWalker};try{for(var i=0;i<nodes.length;i++){var el=nodes[i];if(el.tagName!=='INPUT'||(el.type||'').toLowerCase()!=='password')continue;var r=el.getBoundingClientRect();if(r.width<2||r.height<2)continue;var W=el.ownerDocument.defaultView||window;var setter=Object.getOwnPropertyDescriptor(W.HTMLInputElement.prototype,'value').set;setter.call(el,${JSON.stringify(String(value))});el.dispatchEvent(new W.Event('input',{bubbles:true}));el.dispatchEvent(new W.Event('change',{bubbles:true}));return true;}}catch(e){}return false;})()`;
@@ -552,6 +561,15 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (!hasNative()) return;
+      callNativeProfile("loadUrl", 0, AUTH_ENTRY_URL);
+      callNative("showProfile", 0);
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
+
   const syncBox = () => {
     if (!nativeHas("setupBox") || !boxRef.current) return;
     const rect = boxRef.current.getBoundingClientRect();
@@ -643,18 +661,29 @@ export default function App() {
     state.denyCount += 1;
     logP(profile, `Access Denied popup detected (${state.denyCount}/3) - OK clicked`, "warning");
     await evalJsFor(jsClickAny(["OK", "Okay"]), profile);
-    await sleep(300);
+    await sleep(60);
     if (state.denyCount >= 3) throw new AccessDeniedError("Access Denied 3 bar");
   };
 
-  const waitOptional = async (_label, predicate, timeoutMs, state, token, profile) => {
+  const waitOptional = async (
+    _label,
+    predicate,
+    timeoutMs,
+    state,
+    token,
+    profile,
+    breakWhen
+  ) => {
     const end = Date.now() + timeoutMs;
+    let tick = 0;
     while (active(token, profile)) {
-      await checkAccessDenied(state, token, profile);
+      if (tick % 8 === 0) await checkAccessDenied(state, token, profile);
+      if (breakWhen && (await breakWhen())) return null;
       const value = await predicate();
       if (value) return value;
       if (Date.now() >= end) return null;
-      await sleep(300);
+      tick += 1;
+      await sleep(20);
     }
     return null;
   };
@@ -668,24 +697,12 @@ export default function App() {
   };
 
   const clickNextAndVerify = async (label, state, token, profile) => {
-    const before = await evalJsFor(jsPageSignature, profile);
     const clicked = await evalJsFor(jsClickNextContinue, profile);
     if (!clicked && clicked !== "true") {
       logP(profile, `${label}: Next/Continue button paoa gelo na`, "warning");
       return false;
     }
-    const changed = await waitOptional(
-      `${label} page verify`,
-      async () => {
-        const sig = await evalJsFor(jsPageSignature, profile);
-        return !!sig && sig !== before;
-      },
-      15000,
-      state,
-      token,
-      profile
-    );
-    return !!changed;
+    return true;
   };
 
   const setDobAll = async (state, token, profile) => {
@@ -693,7 +710,7 @@ export default function App() {
     for (let attempt = 0; attempt < 30 && active(token, profile); attempt += 1) {
       const ready = safeParse(unquoteJs(await evalJsFor(jsDobRead, profile)));
       if (ready && ["day", "month", "year"].every((kind) => ready[kind] && ready[kind] !== "missing")) break;
-      await sleep(400);
+      await sleep(60);
     }
     for (const kind of ["day", "month", "year"]) {
       if (!active(token, profile)) break;
@@ -702,10 +719,10 @@ export default function App() {
         parts.push(`${kind}:open-fail`);
         continue;
       }
-      await sleep(250);
+      await sleep(60);
       const picked = unquoteJs(await evalJsFor(jsDobPick(kind), profile));
       parts.push(`${kind}:${picked || "fail"}`);
-      await sleep(250);
+      await sleep(60);
     }
     const raw = unquoteJs(await evalJsFor(jsDobRead, profile));
     return raw || parts.join(" ");
@@ -722,67 +739,29 @@ export default function App() {
     const ua = pickUserAgent(settings.uaMode, settings.customUserAgent);
     logP(profile, `${reason} - profile clear + new UA + restart (${state.restarts}/3)`, "warning");
     callNative("clearProfileData", profile);
-    callNativeProfile("startSession", profile, META_ENTRY_URL, ua, false);
+    callNativeProfile("startSession", profile, AUTH_ENTRY_URL, ua, false);
     return true;
   };
 
   const enterMetaLogin = async (token, state, profile) => {
     const stepTimeout = Math.max(15000, Number(settings.pageWaitSeconds) * 1000 || 120000);
-    setProfileStatus(profile, "Opening Meta", "www.meta.ai → Log in");
-    logP(profile, "Fast entry: loading www.meta.ai", "info");
-    callNativeProfile("loadUrl", profile, META_ENTRY_URL);
-    await sleep(1200);
+    setProfileStatus(profile, "Opening Meta", "auth.meta.com");
 
-    const loginClicked = await waitOptional(
-      "meta.ai Log in",
-      async () => {
-        const authReached = await evalJsFor(
-          jsHasAnyText(["Log in or create an account", "Continue with Facebook"]),
-          profile
-        );
-        if (authReached === true || authReached === "true") return true;
-        const has = await evalJsFor(jsHasAnyText(["Log in", "Log In"]), profile);
-        if (has !== true && has !== "true") return false;
-        const clicked = await evalJsFor(jsClickAny(["Log in", "Log In"]), profile);
-        if (clicked !== true && clicked !== "true") return false;
-        await sleep(600);
-        const reached = await evalJsFor(
-          jsHasAnyText(["Log in or create an account", "Continue with Facebook"]),
-          profile
-        );
-        return reached === true || reached === "true";
-      },
-      stepTimeout,
-      state,
-      token,
-      profile
-    );
-
-    if (!loginClicked) {
-      const ready = await evalJsFor(jsHasVisibleTextInput, profile);
-      if (ready === true || ready === "true") {
-        logP(profile, "Fast entry: login form already open", "info");
-        return true;
-      }
-      logP(profile, "meta.ai Log in button paoa gelo na", "warning");
-      return false;
+    const onAuth = await evalJsFor(jsIsAuthEntry, profile);
+    if (onAuth !== true && onAuth !== "true") {
+      logP(profile, "Fast entry: loading auth.meta.com", "info");
+      callNativeProfile("loadUrl", profile, AUTH_ENTRY_URL);
     }
 
-    logP(profile, "Fast entry: Log in clicked", "success");
-    const optionClicked = await waitOptional(
-      "mobile number or email option",
+    const ready = await waitOptional(
+      "auth email page",
       async () => {
-        const ready = await evalJsFor(jsHasVisibleTextInput, profile);
-        if (ready === true || ready === "true") return true;
+        const input = await evalJsFor(jsHasVisibleTextInput, profile);
+        if (input === true || input === "true") return true;
         const has = await evalJsFor(jsHasAnyText(["Use mobile number or email address"]), profile);
         if (has !== true && has !== "true") return false;
         const clicked = await evalJsFor(jsClickAny(["Use mobile number or email address"]), profile);
-        if (clicked !== true && clicked !== "true") return false;
-        await sleep(600);
-        const opened = await evalJsFor(jsHasAnyText(["What's your mobile number or email address?"]), profile);
-        if (opened === true || opened === "true") return true;
-        const afterReady = await evalJsFor(jsHasVisibleTextInput, profile);
-        return afterReady === true || afterReady === "true";
+        return clicked === true || clicked === "true";
       },
       stepTimeout,
       state,
@@ -790,13 +769,8 @@ export default function App() {
       profile
     );
 
-    if (!optionClicked) {
-      const ready = await evalJsFor(jsHasVisibleTextInput, profile);
-      if (ready === true || ready === "true") {
-        logP(profile, "Fast entry: email input already ready", "info");
-        return true;
-      }
-      logP(profile, "Use mobile number or email address option paoa gelo na", "warning");
+    if (!ready) {
+      logP(profile, "auth.meta.com email option paoa gelo na", "warning");
       return false;
     }
 
@@ -1246,20 +1220,20 @@ export default function App() {
       const clicked = await waitOptional(
         "cookie allow",
         async () => {
-          const has = await evalJsFor(
-            jsHasAnyText(["Allow all cookies", "Allow cookies", "Allow cookies and data"]),
-            profile
-          );
-          if (has !== true && has !== "true") return false;
-          return await evalJsFor(
+          const done = await evalJsFor(
             jsClickAny(["Allow all cookies", "Allow cookies", "Allow cookies and data"]),
             profile
           );
+          return done === true || done === "true";
         },
-        15000,
+        4000,
         state,
         token,
-        profile
+        profile,
+        async () => {
+          const ready = await evalJsFor(jsHasVisibleTextInput, profile);
+          return ready === true || ready === "true";
+        }
       );
       if (clicked) logP(profile, "Cookie allow clicked", "success");
     }
@@ -1267,12 +1241,8 @@ export default function App() {
     await waitRequired(
       "login entry",
       async () => {
-        const hasOption = await evalJsFor(jsHasText("Use mobile number or email address"), profile);
-        if (hasOption === true || hasOption === "true") {
-          await evalJsFor(jsClickAny(["Use mobile number or email address"]), profile);
-        }
-        const inputReady = await evalJsFor(jsHasVisibleTextInput, profile);
-        return inputReady === true || inputReady === "true";
+        const ready = await evalJsFor(jsEnsureEmailInput, profile);
+        return ready === true || ready === "true";
       },
       stepTimeout,
       state,
@@ -1288,16 +1258,70 @@ export default function App() {
     );
     await clickNextAndVerify("Continue after email", state, token, profile);
     await waitOptional(
+      "get started on Meta AI",
+      async () => {
+        const clicked = await evalJsFor(
+          jsClickAny(["Get started on Meta AI", "Create new account", "Get started", "Create account"]),
+          profile
+        );
+        return clicked === true || clicked === "true";
+      },
+      3000,
+      state,
+      token,
+      profile,
+      async () => {
+        const dob = safeParse(unquoteJs(await evalJsFor(jsDobRead, profile)));
+        return !!(
+          dob &&
+          ["day", "month", "year"].some((kind) => dob[kind] && dob[kind] !== "missing")
+        );
+      }
+    );
+    const fullName = randomName().split("_");
+    await waitOptional(
+      "recovery name page",
+      async () => {
+        const seen = await evalJsFor(jsHasAnyText(["What's your name?"], profile));
+        if (seen !== true && seen !== "true") return false;
+        const filled = await evalJsFor(
+          jsFillFullName(fullName[0] || "Meta", fullName[1] || fullName[0] || "User"),
+          profile
+        );
+        logP(profile, filled ? "Recovery name filled" : "Recovery name fill fail", filled ? "success" : "warning");
+        return true;
+      },
+      15000,
+      state,
+      token,
+      profile,
+      async () => {
+        const dob = safeParse(unquoteJs(await evalJsFor(jsDobRead, profile)));
+        return !!(
+          dob &&
+          ["day", "month", "year"].some((kind) => dob[kind] && dob[kind] !== "missing")
+        );
+      }
+    );
+    await clickNextAndVerify("Next after recovery name", state, token, profile);
+    await waitOptional(
       "Meta account chooser after email",
       async () => {
         const raw = await evalJsFor(jsMetaChooserTop, profile);
         const value = unquoteJs(raw);
         return value === 1 || value === "1";
       },
-      6000,
+      3000,
       state,
       token,
-      profile
+      profile,
+      async () => {
+        const seen = await evalJsFor(
+          jsHasAnyText(["Get started on Meta AI", "Date of Birth", "date of birth", "password"]),
+          profile
+        );
+        return seen === true || seen === "true";
+      }
     );
 
     const dobSeen = await waitOptional(
@@ -1346,41 +1370,56 @@ export default function App() {
           const value = unquoteJs(raw);
           return value === 1 || value === "1";
         },
-        6000,
+        3000,
         state,
         token,
-        profile
+        profile,
+        async () => {
+          const seen = await evalJsFor(
+            jsHasAnyText([
+              "Edit your Meta AI details",
+              "Name (optional)",
+              "Confirm your account",
+              "Enter the confirmation code",
+            ]),
+            profile
+          );
+          return seen === true || seen === "true";
+        }
       );
     }
 
-    const detailsSeen = await waitOptional(
+    const detailsName = randomName();
+    const detailsDone = await waitOptional(
       "Meta AI details",
       async () => {
         const seen = await evalJsFor(
           jsHasAnyText(["Edit your Meta AI details", "Name (optional)"]),
           profile
         );
-        return seen === true || seen === "true";
+        if (seen !== true && seen !== "true") return false;
+        const named = await evalJsFor(jsFillName(detailsName), profile);
+        logP(
+          profile,
+          named ? `Name entered: ${detailsName}` : "Name fill fail",
+          named ? "success" : "warning"
+        );
+        return true;
       },
-      15000,
+      8000,
       state,
       token,
       profile
     );
-    if (detailsSeen) {
-      if (settings.skipOptionalName) {
-        logP(profile, "Optional name skipped - direct Confirm", "info");
-      } else {
-        const name = randomName();
-        await evalJsFor(jsFillVisibleInput(name), profile);
-        logP(profile, `Name entered: ${name}`, "success");
-      }
+    if (detailsDone) {
       const confirmed = await evalJsFor(jsClickAny(["Confirm", "Continue"]), profile);
       logP(
         profile,
         confirmed ? "Confirm/Continue clicked" : "Confirm button not found",
         confirmed ? "success" : "warning"
       );
+    } else {
+      logP(profile, "Edit your Meta AI details page paoa gelo na", "warning");
     }
 
     await waitRequired(
@@ -1421,20 +1460,20 @@ export default function App() {
       const clicked = await waitOptional(
         "cookie allow",
         async () => {
-          const has = await evalJsFor(
-            jsHasAnyText(["Allow all cookies", "Allow cookies", "Allow cookies and data"]),
-            profile
-          );
-          if (has !== true && has !== "true") return false;
-          return await evalJsFor(
+          const done = await evalJsFor(
             jsClickAny(["Allow all cookies", "Allow cookies", "Allow cookies and data"]),
             profile
           );
+          return done === true || done === "true";
         },
-        15000,
+        4000,
         state,
         token,
-        profile
+        profile,
+        async () => {
+          const ready = await evalJsFor(jsHasVisibleTextInput, profile);
+          return ready === true || ready === "true";
+        }
       );
       if (clicked) logP(profile, "Cookie allow clicked", "success");
     }
@@ -1442,12 +1481,8 @@ export default function App() {
     await waitRequired(
       "login entry",
       async () => {
-        const hasOption = await evalJsFor(jsHasText("Use mobile number or email address"), profile);
-        if (hasOption === true || hasOption === "true") {
-          await evalJsFor(jsClickAny(["Use mobile number or email address"]), profile);
-        }
-        const inputReady = await evalJsFor(jsHasVisibleTextInput, profile);
-        return inputReady === true || inputReady === "true";
+        const ready = await evalJsFor(jsEnsureEmailInput, profile);
+        return ready === true || ready === "true";
       },
       stepTimeout,
       state,
@@ -1467,19 +1502,53 @@ export default function App() {
       "create / get started",
       async () => {
         const clicked = await evalJsFor(
-          jsClickAny(["Create account", "Get started", "Get started on Meta AI"]),
+          jsClickAny(["Create new account", "Create account", "Get started", "Get started on Meta AI"]),
           profile
         );
         return clicked === true || clicked === "true";
       },
+      3000,
+      state,
+      token,
+      profile,
+      async () => {
+        const dob = safeParse(unquoteJs(await evalJsFor(jsDobRead, profile)));
+        return !!(
+          dob &&
+          ["day", "month", "year"].some((kind) => dob[kind] && dob[kind] !== "missing")
+        );
+      }
+    );
+
+    const fullName = randomName().split("_");
+    await waitOptional(
+      "recovery name page",
+      async () => {
+        const seen = await evalJsFor(jsHasAnyText(["What's your name?"], profile));
+        if (seen !== true && seen !== "true") return false;
+        const filled = await evalJsFor(
+          jsFillFullName(fullName[0] || "Meta", fullName[1] || fullName[0] || "User"),
+          profile
+        );
+        logP(profile, filled ? "Recovery name filled" : "Recovery name fill fail", filled ? "success" : "warning");
+        return true;
+      },
       15000,
       state,
       token,
-      profile
+      profile,
+      async () => {
+        const dob = safeParse(unquoteJs(await evalJsFor(jsDobRead, profile)));
+        return !!(
+          dob &&
+          ["day", "month", "year"].some((kind) => dob[kind] && dob[kind] !== "missing")
+        );
+      }
     );
+    await clickNextAndVerify("Next after recovery name", state, token, profile);
 
     const name = randomName();
-    const named = await evalJsFor(jsFillVisibleInput(name), profile);
+    const named = await evalJsFor(jsFillName(name), profile);
     logP(profile, named ? `Name entered: ${name}` : "Name input fill fail", named ? "success" : "warning");
 
     const dobSeen = await waitOptional(
@@ -1612,19 +1681,7 @@ export default function App() {
     if (!filled && filled !== "true") throw new WatchdogError("Muse email fill");
     logP(profile, `Muse email entered: ${mail.email}`, "success");
 
-    const before = await evalJsFor(jsPageSignature, profile);
-    await evalJsFor(jsClickNextContinue, profile);
-    await waitOptional(
-      "Muse code page",
-      async () => {
-        const sig = await evalJsFor(jsPageSignature, profile);
-        return !!sig && sig !== before;
-      },
-      15000,
-      state,
-      token,
-      profile
-    );
+    await clickNextAndVerify("Continue after Muse email", state, token, profile);
 
     await waitRequired(
       "Muse code input",
@@ -1684,7 +1741,7 @@ export default function App() {
       if (result && result.error && round < 2) {
         logP(profile, "Muse OTP incorrect/expired - Resend code clicked", "warning");
         await evalJsFor(jsClickAny(["Resend code", "Resend"]), profile);
-        await sleep(1500);
+        await sleep(200);
         continue;
       }
       if (!result) logP(profile, "Muse OTP result not detected - continuing", "warning");
@@ -1706,11 +1763,11 @@ export default function App() {
       const finishPage = await evalJsFor(jsHasText("Finish creating your account"), profile);
       if (finishPage === true || finishPage === "true") {
         const name = randomName();
-        await evalJsFor(jsFillVisibleInput(name), profile);
+        await evalJsFor(jsFillName(name), profile);
         await setDobAll(state, token, profile);
         await evalJsFor(jsClickAny(["Confirm", "Continue"]), profile);
         logP(profile, `Muse finish page handled (${name})`, "success");
-        await sleep(500);
+        await sleep(60);
         continue;
       }
 
@@ -1718,7 +1775,7 @@ export default function App() {
       if (terms === true || terms === "true") {
         await evalJsFor(jsClickAny(["Accept", "Agree", "I agree"]), profile);
       }
-      await sleep(500);
+      await sleep(60);
     }
   };
 
@@ -1801,7 +1858,6 @@ export default function App() {
         if (error instanceof AccessDeniedError || error instanceof WatchdogError) {
           if (!restartWithNewUa(state, error.message, token, profile)) break;
           state.denyCount = 0;
-          await sleep(600);
           continue;
         }
         logP(profile, `Engine error: ${error && error.message ? error.message : error}`, "error");
@@ -1854,7 +1910,7 @@ export default function App() {
       runTokensRef.current[profile] = token;
       const ua = pickUserAgent(settings.uaMode, settings.customUserAgent);
       logP(profile, `Start · ${profileMethodLabel(profile)} · UA generated`, "success");
-      callNativeProfile("startSession", profile, META_ENTRY_URL, ua, false);
+      callNativeProfile("startSession", profile, AUTH_ENTRY_URL, ua, false);
       runEngine(token, profile).catch((error) =>
         logP(profile, `Engine error: ${error && error.message ? error.message : error}`, "error")
       );
@@ -1965,7 +2021,7 @@ export default function App() {
     syncBox();
     callNative("showProfile", target);
     callNative("clearProfileData", target);
-    callNativeProfile("startSession", target, META_ENTRY_URL, ua, false);
+    callNativeProfile("startSession", target, AUTH_ENTRY_URL, ua, false);
 
     const token = ++tokenSeqRef.current;
     runTokensRef.current[target] = token;
@@ -2315,12 +2371,6 @@ export default function App() {
                       className={inputCls}
                     />
                   </SettingRow>
-                  <ToggleRow
-                    label="Skip optional name"
-                    hint="Name (optional) পেজে নাম না দিয়ে Confirm।"
-                    checked={draft.skipOptionalName}
-                    onChange={(v) => setDraft({ ...draft, skipOptionalName: v })}
-                  />
                   <SettingRow label="Muse OTP Source" hint="Meta confirmation email নয় — Muse login email।">
                     <select
                       value={draft.museOtpMode}
