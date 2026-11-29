@@ -476,7 +476,8 @@ export default function App() {
   });
 
   const profileCount = clampProfileCount(settings.profileCount);
-  const currentStatus = profileStates[activeProfile] || { title: "Ready", sub: "" };
+  const visibleProfile = Math.min(activeProfile, Math.max(0, profileCount - 1));
+  const currentStatus = profileStates[visibleProfile] || { title: "Ready", sub: "" };
 
   const profileMethod = (profile) => {
     if (profileCount >= 4) {
@@ -546,9 +547,12 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const t = setTimeout(() => syncBox(), 0);
+    const t = setTimeout(() => {
+      syncBox();
+      callNative("showProfile", visibleProfile);
+    }, 0);
     return () => clearTimeout(t);
-  }, [activeProfile]);
+  }, [visibleProfile]);
 
   const evalJsFor = (js, profile, timeoutMs = 6000) =>
     new Promise((resolve) => {
@@ -1624,7 +1628,7 @@ export default function App() {
     if (hasNative() && visibleRef.current) {
       setTimeout(() => {
         syncBox();
-        callNative("showProfile", activeProfile);
+        callNative("showProfile", visibleProfile);
       }, 0);
     }
   };
@@ -1725,34 +1729,39 @@ export default function App() {
         </div>
         <p className="px-1 text-[11px] text-slate-400">{currentStatus.sub}</p>
 
-        <div className="grid w-full grid-cols-2 gap-2" aria-label="Profile tabs">
+        <div className="flex w-full gap-1.5" aria-label="Profile selector">
           {Array.from({ length: profileCount }, (_, index) => (
-            <div
+            <button
               key={index}
-              role="tab"
-              aria-selected={activeProfile === index}
+              type="button"
+              aria-label={`Show profile ${index + 1}`}
+              aria-pressed={visibleProfile === index}
               onClick={() => focusProfile(index)}
-              className={`relative h-[96px] cursor-pointer overflow-hidden rounded-[12px] border transition ${
-                activeProfile === index
-                  ? "border-sky-400/80 bg-slate-100 ring-1 ring-sky-400/40"
-                  : "border-slate-700/70 bg-slate-100 hover:border-slate-500"
+              className={`h-8 flex-1 rounded-lg text-[11px] font-bold transition active:scale-95 ${
+                visibleProfile === index
+                  ? "bg-sky-400 text-slate-900 ring-1 ring-sky-200"
+                  : "bg-slate-800 text-slate-300 hover:bg-slate-700"
               }`}
             >
-              {activeProfile === index && <div ref={boxRef} className="absolute inset-0" />}
-              <button
-                type="button"
-                aria-label={`Reload profile ${index + 1}`}
-                title={`Profile ${index + 1}: clear data + new UA + restart`}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  handleReload(index);
-                }}
-                className="absolute right-1 top-1 z-10 flex h-6 w-6 items-center justify-center rounded-md bg-slate-900/85 text-[11px] font-bold text-rose-300 transition hover:bg-rose-950/80 hover:text-rose-200 active:scale-95"
-              >
-                ↻
-              </button>
-            </div>
+              {index + 1}
+            </button>
           ))}
+        </div>
+
+        <div
+          className="relative h-[96px] w-full overflow-hidden rounded-[12px] border border-sky-400/80 bg-slate-100 ring-1 ring-sky-400/40"
+          aria-label={`Profile ${visibleProfile + 1} view`}
+        >
+          <div ref={boxRef} className="absolute inset-0" />
+          <button
+            type="button"
+            aria-label={`Reload profile ${visibleProfile + 1}`}
+            title={`Profile ${visibleProfile + 1}: clear data + new UA + restart`}
+            onClick={() => handleReload(visibleProfile)}
+            className="absolute right-1 top-1 z-10 flex h-6 w-6 items-center justify-center rounded-md bg-slate-900/85 text-[11px] font-bold text-rose-300 transition hover:bg-rose-950/80 hover:text-rose-200 active:scale-95"
+          >
+            ↻
+          </button>
         </div>
       </main>
 
