@@ -4,7 +4,7 @@ const INITIAL_META_URL =
   "https://auth.meta.com/?waterfall_id=d642cb87-9cb0-49b2-b9a5-03cbc753c690&redirect_uri=https://auth.meta.com/oidc/?app_id=1522763855472543&redirect_uri=https%3A%2F%2Fauth.meta.ai%2Fecto&response_type=code&scope=openid%2Blinking&state=eyJjc3JmX3Rva2VuIjoic0ZkbmR0QTRXRGx5TUR1THNvV2s1NTg5MzBqWGp4UXNHSXF3N1VUNnVTZyIsInJlZGlyZWN0X3RvIjoiaHR0cHM6Ly93d3cubWV0YS5haS9vaWRjL2NhbGxiYWNrIiwic3RhcnRlZF9hdCI6MTc5MjM1NDI0NTAyOCwid2F0ZXJmYWxsX2lkIjoiZDY0MmNiODctOWNiMC00OWIyLWI5YTUtMDNjYmM3NTNjNjkwIn0%3D&waterfall_id=d642cb87-9cb0-49b2-b9a5-03cbc753c690&code_challenge=oA4rUpITLXG3vn3S1vT71nwSXu84ulzZ6oVNv7T6u2k&code_challenge_method=S256&source_app_id=1522763855472543&force_reauth=0&rcs=ATqaLYJnNa3bS1wWGdrSEaGWSwn9-LQNzYYW0FExpcQLYTGOs-aL2YYW7Nu2u9xKSRZujwRhbSqo0aEwF2LwYN5gjdCV4hhN5zhW9d3WSXp9_4_zkb03fJ7W_BaTFF62GX0uFqzliFjWANQc_tpzOpQ5pHJrLaQixozHEV1PdXen92Na5llbky6nuKe83gePn5nVfzY_SVd1T1JJMnvIIRnBs5aLkA6mT3-NOYDLtLbC6x0JgWM3GlbQ0A47KIpQvHIic9JztudsRQ";
 
 const META_ENTRY_URL = "https://www.meta.ai/";
-const AUTH_ENTRY_URL = "https://auth.meta.com/";
+const AUTH_ENTRY_URL = "https://www.meta.ai/";
 const MUSE_URL = "https://muse.ai/#weblink";
 const MAIL_API_KEY = "pub_nRn1hUwpdmZvxQNVWDfoXgKyF7dIm9nRIIIt1qDw";
 const PROFILE_LIMIT = 24;
@@ -96,7 +96,7 @@ const jsHasAnyText = (texts) => {
   return `(function(){var nodes=${jsWalker};var arr=${JSON.stringify(arr)};try{for(var i=0;i<nodes.length;i++){var t=(((nodes[i].innerText||nodes[i].textContent||'')+'')+'').toLowerCase();for(var j=0;j<arr.length;j++){if(t.indexOf(arr[j])!==-1)return true;}}}catch(e){}return false;})()`;
 };
 
-const jsHasVisibleTextInput = `(function(){var nodes=${jsWalker};var bad=['password','hidden','checkbox','radio','submit','button','file','search'];try{for(var i=0;i<nodes.length;i++){var e=nodes[i];if(e.tagName!=='INPUT')continue;var t=(e.type||'text').toLowerCase();if(bad.indexOf(t)!==-1)continue;var r=e.getBoundingClientRect();if(r.width>=2&&r.height>=2)return true;}}catch(e){}return false;})()`;
+const jsHasVisibleTextInput = `(function(){var nodes=${jsWalker};var bad=['password','hidden','checkbox','radio','submit','button','file','search'];try{for(var i=0;i<nodes.length;i++){var e=nodes[i];if(e.tagName!=='INPUT')continue;var t=(e.type||'text').toLowerCase();if(bad.indexOf(t)!==-1)continue;var meta=((e.getAttribute('aria-label')||'')+' '+(e.placeholder||'')+' '+(e.name||'')).toLowerCase();if(/ask meta ai|send a message|message meta ai|write a message/.test(meta))continue;var r=e.getBoundingClientRect();if(r.width>=2&&r.height>=2)return true;}}catch(e){}return false;})()`;
 
 const jsHasPasswordInput = `(function(){var nodes=${jsWalker};try{for(var i=0;i<nodes.length;i++){var e=nodes[i];if(e.tagName!=='INPUT'||(e.type||'').toLowerCase()!=='password')continue;var r=e.getBoundingClientRect();if(r.width>=2&&r.height>=2)return true;}}catch(e){}return false;})()`;
 
@@ -110,14 +110,12 @@ const jsClickNextContinue = `(function(){var nodes=${jsWalker};var best=null,bes
 const jsMetaChooserTop = `(function(){var pageText=(document.body&&(document.body.innerText||document.body.textContent)||'').toLowerCase();var chooser=pageText.indexOf('log in with your meta account')!==-1||pageText.indexOf('choose an account')!==-1;if(!chooser)return 0;var nodes=${jsWalker};var best=null;for(var i=0;i<nodes.length;i++){var el=nodes[i];var txt=((el.innerText||el.textContent||'')+'').replace(/\\s+/g,' ').trim();var accountRow=txt.indexOf('@')!==-1||(chooser&&/muse|meta ai|and more/i.test(txt));if(!txt||!accountRow||txt.length>90)continue;if(/use another account|another account|log in with a different/i.test(txt))continue;var r=el.getBoundingClientRect();if(r.width<8||r.height<8)continue;var W=el.ownerDocument.defaultView||window;var cs=W.getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0)continue;var role=(el.getAttribute('role')||'').toLowerCase();var interactive=(el.tagName==='BUTTON'||el.tagName==='A'||role==='button'||el.tabIndex>=0)?0:1;if(!best||interactive<best.interactive||r.top<best.top-4||(Math.abs(r.top-best.top)<=4&&txt.length<best.txt.length))best={el:el,top:r.top,interactive:interactive,txt:txt};}if(!best)return -1;var el=best.el;for(var k=0;k<8&&el;k+=1){var role2=(el.getAttribute('role')||'').toLowerCase();if(el.tagName==='BUTTON'||el.tagName==='A'||role2==='button'||el.tabIndex>=0)break;el=el.parentElement;}if(!el)return -1;try{el.scrollIntoView({block:'center',inline:'center'});}catch(e){}try{el.click();return 1;}catch(e){}return -1;})()`;
 
 const jsFillVisibleInput = (value) =>
-  `(function(){var nodes=${jsWalker};var bad=['password','hidden','checkbox','radio','submit','button','file','search'];try{for(var i=0;i<nodes.length;i++){var el=nodes[i];if(el.tagName!=='INPUT')continue;var t=(el.type||'text').toLowerCase();if(bad.indexOf(t)!==-1)continue;var r=el.getBoundingClientRect();if(r.width<2||r.height<2)continue;var W=el.ownerDocument.defaultView||window;var setter=Object.getOwnPropertyDescriptor(W.HTMLInputElement.prototype,'value').set;setter.call(el,${JSON.stringify(String(value))});el.dispatchEvent(new W.Event('input',{bubbles:true}));el.dispatchEvent(new W.Event('change',{bubbles:true}));return true;}}catch(e){}return false;})()`;
+  `(function(){var nodes=${jsWalker};var bad=['password','hidden','checkbox','radio','submit','button','file','search'];try{for(var i=0;i<nodes.length;i++){var el=nodes[i];if(el.tagName!=='INPUT')continue;var t=(el.type||'text').toLowerCase();if(bad.indexOf(t)!==-1)continue;var meta=((el.getAttribute('aria-label')||'')+' '+(el.placeholder||'')+' '+(el.name||'')).toLowerCase();if(/ask meta ai|send a message|message meta ai|write a message/.test(meta))continue;var r=el.getBoundingClientRect();if(r.width<2||r.height<2)continue;var W=el.ownerDocument.defaultView||window;var setter=Object.getOwnPropertyDescriptor(W.HTMLInputElement.prototype,'value').set;setter.call(el,${JSON.stringify(String(value))});el.dispatchEvent(new W.Event('input',{bubbles:true}));el.dispatchEvent(new W.Event('change',{bubbles:true}));return true;}}catch(e){}return false;})()`;
 
 const jsFillName = (value) =>
   `(function(){var nodes=${jsWalker};var value=${JSON.stringify(String(value))};function fill(el){if(!el||el.tagName!=='INPUT')return false;var r=el.getBoundingClientRect();if(r.width<2||r.height<2)return false;var W=el.ownerDocument.defaultView||window;var setter=Object.getOwnPropertyDescriptor(W.HTMLInputElement.prototype,'value').set;setter.call(el,value);el.dispatchEvent(new W.Event('input',{bubbles:true}));el.dispatchEvent(new W.Event('change',{bubbles:true}));return true;}try{for(var i=0;i<nodes.length;i++){var el=nodes[i];if(el.tagName!=='LABEL')continue;var text=((el.innerText||el.textContent||'')+'').replace(/\\s+/g,' ').trim();if(!/^name(\\s*\\(optional\\))?$/i.test(text))continue;var id=el.getAttribute('for')||'';if(id&&fill(document.getElementById(id)))return true;var parent=el.parentElement;if(parent){var input=parent.querySelector('input[type=text]');if(fill(input))return true;}}var texts=[];for(var j=0;j<nodes.length;j++){var n=nodes[j];if(n.tagName!=='INPUT'||(n.type||'text').toLowerCase()!=='text')continue;var rect=n.getBoundingClientRect();if(rect.width>=2&&rect.height>=2)texts.push(n);}if(texts.length===1&&fill(texts[0]))return true;if(texts.length>1&&fill(texts[1]))return true;}catch(e){}return false;})()`;
 
-const jsIsAuthEntry = `(function(){return /^https:\\/\\/auth\\.meta\\.com\\//.test(location.href||'');})()`;
-
-const jsEnsureEmailInput = `(function(){var nodes=${jsWalker};var bad=['password','hidden','checkbox','radio','submit','button','file','search'];try{for(var i=0;i<nodes.length;i++){var e=nodes[i];if(e.tagName!=='INPUT')continue;var t=(e.type||'text').toLowerCase();if(bad.indexOf(t)!==-1)continue;var r=e.getBoundingClientRect();if(r.width>=2&&r.height>=2)return true;}}catch(e){}return ${jsClickAny(["Use mobile number or email address"])};})()`;
+const jsEnsureEmailInput = `(function(){var nodes=${jsWalker};var bad=['password','hidden','checkbox','radio','submit','button','file','search'];try{for(var i=0;i<nodes.length;i++){var e=nodes[i];if(e.tagName!=='INPUT')continue;var t=(e.type||'text').toLowerCase();if(bad.indexOf(t)!==-1)continue;var meta=((e.getAttribute('aria-label')||'')+' '+(e.placeholder||'')+' '+(e.name||'')).toLowerCase();if(/ask meta ai|send a message|message meta ai|write a message/.test(meta))continue;var r=e.getBoundingClientRect();if(r.width>=2&&r.height>=2)return true;}}catch(e){}return ${jsClickAny(["Use mobile number or email address"])};})()`;
 
 const jsFillFullName = (first, last) =>
   `(function(){var nodes=${jsWalker};var first=${JSON.stringify(String(first))};var last=${JSON.stringify(String(last))};var done=0;function fill(el,val){if(!el||el.tagName!=='INPUT')return false;var r=el.getBoundingClientRect();if(r.width<2||r.height<2)return false;var W=el.ownerDocument.defaultView||window;var setter=Object.getOwnPropertyDescriptor(W.HTMLInputElement.prototype,'value').set;setter.call(el,val);el.dispatchEvent(new W.Event('input',{bubbles:true}));el.dispatchEvent(new W.Event('change',{bubbles:true}));done+=1;return true;}try{for(var i=0;i<nodes.length;i++){var el=nodes[i];if(el.tagName!=='LABEL')continue;var text=((el.innerText||el.textContent||'')+'').replace(/\\s+/g,' ').trim().toLowerCase();var val=null;if(text.indexOf('first name')!==-1)val=first;else if(text.indexOf('surname')!==-1||text.indexOf('last name')!==-1)val=last;if(!val)continue;var id=el.getAttribute('for')||'';if(id&&fill(document.getElementById(id),val))continue;var parent=el.parentElement;if(parent)fill(parent.querySelector('input[type=text]'),val);}}catch(e){}return done>=2;})()`;
@@ -745,23 +743,34 @@ export default function App() {
 
   const enterMetaLogin = async (token, state, profile) => {
     const stepTimeout = Math.max(15000, Number(settings.pageWaitSeconds) * 1000 || 120000);
-    setProfileStatus(profile, "Opening Meta", "auth.meta.com");
+    setProfileStatus(profile, "Opening Meta", "www.meta.ai");
 
-    const onAuth = await evalJsFor(jsIsAuthEntry, profile);
-    if (onAuth !== true && onAuth !== "true") {
-      logP(profile, "Fast entry: loading auth.meta.com", "info");
-      callNativeProfile("loadUrl", profile, AUTH_ENTRY_URL);
+    const current = unquoteJs(await evalJsFor("(location.href||'')", profile)).toLowerCase();
+    if (!current.includes("meta.ai") && !current.includes("meta.com")) {
+      logP(profile, "Fast entry: loading www.meta.ai", "info");
+      callNativeProfile("loadUrl", profile, META_ENTRY_URL);
     }
 
-    const ready = await waitOptional(
-      "auth email page",
+    const ready = await waitRequired(
+      "meta.ai email login",
       async () => {
         const input = await evalJsFor(jsHasVisibleTextInput, profile);
         if (input === true || input === "true") return true;
-        const has = await evalJsFor(jsHasAnyText(["Use mobile number or email address"]), profile);
-        if (has !== true && has !== "true") return false;
-        const clicked = await evalJsFor(jsClickAny(["Use mobile number or email address"]), profile);
-        return clicked === true || clicked === "true";
+
+        const hasEmailOption = await evalJsFor(
+          jsHasAnyText(["Use mobile number or email address"]),
+          profile
+        );
+        if (hasEmailOption === true || hasEmailOption === "true") {
+          await evalJsFor(jsClickAny(["Use mobile number or email address"]), profile);
+          return false;
+        }
+
+        const hasLogin = await evalJsFor(jsHasAnyText(["Log in", "Log In"]), profile);
+        if (hasLogin === true || hasLogin === "true") {
+          await evalJsFor(jsClickAny(["Log in", "Log In"]), profile);
+        }
+        return false;
       },
       stepTimeout,
       state,
@@ -769,11 +778,7 @@ export default function App() {
       profile
     );
 
-    if (!ready) {
-      logP(profile, "auth.meta.com email option paoa gelo na", "warning");
-      return false;
-    }
-
+    if (!ready) return false;
     logP(profile, "Fast entry complete: email login open", "success");
     setProfileStatus(profile, "Login ready", "email login open");
     return true;
