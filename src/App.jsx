@@ -5,7 +5,7 @@ const INITIAL_META_URL =
 
 const MUSE_URL = "https://muse.ai/#weblink";
 const MAIL_API_KEY = "pub_nRn1hUwpdmZvxQNVWDfoXgKyF7dIm9nRIIIt1qDw";
-const PROFILE_LIMIT = 4;
+const PROFILE_LIMIT = 24;
 
 const DESKTOP_UAS = [
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
@@ -84,38 +84,42 @@ const inputCls =
 
 // --- injected JS helpers for the Meta / Muse WebView --------------------------
 
+const jsWalker = `(function(){var out=[];function walk(root,depth){if(!root||depth>5)return;try{var nodes=root.querySelectorAll('*');for(var i=0;i<nodes.length;i++){var n=nodes[i];out.push(n);if(n.shadowRoot)walk(n.shadowRoot,depth+1);if(n.tagName==='IFRAME'){try{if(n.contentDocument)walk(n.contentDocument,depth+1);}catch(e){}}}}catch(e){}}walk(document,0);return out;})()`;
+
 const jsHasText = (text) =>
-  `(function(){try{var b=document.body;return !!b && (b.innerText||'').indexOf(${JSON.stringify(String(text))})!==-1;}catch(e){return false;}})()`;
+  `(function(){var nodes=${jsWalker};var needle=${JSON.stringify(String(text))};try{for(var i=0;i<nodes.length;i++){var t=((nodes[i].innerText||nodes[i].textContent||'')+'');if(t.indexOf(needle)!==-1)return true;}}catch(e){}return false;})()`;
 
-const jsHasAnyText = (texts) =>
-  `(function(){var arr=${JSON.stringify(texts.map(String))};try{var b=document.body;var t=((b&&b.innerText)||'').toLowerCase();for(var i=0;i<arr.length;i++){if(t.indexOf(String(arr[i]).toLowerCase())!==-1)return true;}}catch(e){}return false;})()`;
+const jsHasAnyText = (texts) => {
+  const arr = texts.map((item) => String(item).toLowerCase());
+  return `(function(){var nodes=${jsWalker};var arr=${JSON.stringify(arr)};try{for(var i=0;i<nodes.length;i++){var t=(((nodes[i].innerText||nodes[i].textContent||'')+'')+'').toLowerCase();for(var j=0;j<arr.length;j++){if(t.indexOf(arr[j])!==-1)return true;}}}catch(e){}return false;})()`;
+};
 
-const jsHasVisibleTextInput = `(function(){try{var inps=document.querySelectorAll('input');for(var i=0;i<inps.length;i++){var e=inps[i];var t=(e.type||'text').toLowerCase();if(['password','hidden','checkbox','radio','submit','button','file','search'].indexOf(t)!==-1)continue;var r=e.getBoundingClientRect();if(r.width>=2&&r.height>=2)return true;}}catch(e){}return false;})()`;
+const jsHasVisibleTextInput = `(function(){var nodes=${jsWalker};var bad=['password','hidden','checkbox','radio','submit','button','file','search'];try{for(var i=0;i<nodes.length;i++){var e=nodes[i];if(e.tagName!=='INPUT')continue;var t=(e.type||'text').toLowerCase();if(bad.indexOf(t)!==-1)continue;var r=e.getBoundingClientRect();if(r.width>=2&&r.height>=2)return true;}}catch(e){}return false;})()`;
 
-const jsHasPasswordInput = `(function(){try{var inps=document.querySelectorAll('input[type="password"]');for(var i=0;i<inps.length;i++){var r=inps[i].getBoundingClientRect();if(r.width>=2&&r.height>=2)return true;}}catch(e){}return false;})()`;
+const jsHasPasswordInput = `(function(){var nodes=${jsWalker};try{for(var i=0;i<nodes.length;i++){var e=nodes[i];if(e.tagName!=='INPUT'||(e.type||'').toLowerCase()!=='password')continue;var r=e.getBoundingClientRect();if(r.width>=2&&r.height>=2)return true;}}catch(e){}return false;})()`;
 
 const jsClickAny = (texts) => {
   const arr = texts.map((t) => String(t).toLowerCase());
-  return `(function(){var arr=${JSON.stringify(arr)};var nodes=document.querySelectorAll('button,[role="button"],a,input[type="submit"],input[type="button"],div,span');for(var i=0;i<nodes.length;i++){var el=nodes[i];var txt=((el.innerText||el.value||'')+'').replace(/\\s+/g,' ').trim().toLowerCase();var hit=false;for(var j=0;j<arr.length;j++){if(txt.indexOf(arr[j])!==-1){hit=true;break;}}if(!hit)continue;var r=el.getBoundingClientRect();if(r.width<2||r.height<2)continue;var cs=window.getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0)continue;try{el.scrollIntoView({block:'center',inline:'center'});}catch(e){}try{el.click();return true;}catch(e){}try{el.dispatchEvent(new MouseEvent('click',{bubbles:true}));return true;}catch(e){}}return false;})()`;
+  return `(function(){var nodes=${jsWalker};var arr=${JSON.stringify(arr)};for(var i=0;i<nodes.length;i++){var el=nodes[i];var tag=el.tagName;var isTarget=tag==='BUTTON'||tag==='A'||tag==='INPUT'||tag==='DIV'||tag==='SPAN'||el.getAttribute('role')==='button';if(!isTarget)continue;var txt=((el.innerText||el.value||'')+'').replace(/\\s+/g,' ').trim().toLowerCase();var hit=false;for(var j=0;j<arr.length;j++){if(txt.indexOf(arr[j])!==-1){hit=true;break;}}if(!hit)continue;var r=el.getBoundingClientRect();if(r.width<2||r.height<2)continue;var W=el.ownerDocument.defaultView||window;var cs=W.getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0)continue;try{el.scrollIntoView({block:'center',inline:'center'});}catch(e){}try{el.click();return true;}catch(e){}try{el.dispatchEvent(new W.MouseEvent('click',{bubbles:true}));return true;}catch(e){}}return false;})()`;
 };
 
-const jsClickNextContinue = `(function(){var nodes=document.querySelectorAll('button,[role="button"],input[type="submit"],input[type="button"]');var best=null,bestRank=99;for(var i=0;i<nodes.length;i++){var el=nodes[i];var txt=((el.innerText||el.value||'')+'').replace(/\\s+/g,' ').trim().toLowerCase();var rank=99;if(txt==='next')rank=0;else if(txt==='continue')rank=1;else if(txt.indexOf('next')!==-1)rank=2;else if(txt.indexOf('continue')!==-1)rank=3;if(rank>=bestRank)continue;if(el.disabled||el.getAttribute('aria-disabled')==='true')continue;var r=el.getBoundingClientRect();if(r.width<2||r.height<2)continue;var cs=window.getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0)continue;best=el;bestRank=rank;}if(!best)return false;try{best.scrollIntoView({block:'center',inline:'center'});}catch(e){}try{best.click();return true;}catch(e){}return false;})()`;
+const jsClickNextContinue = `(function(){var nodes=${jsWalker};var best=null,bestRank=99;for(var i=0;i<nodes.length;i++){var el=nodes[i];if(el.disabled||el.getAttribute('aria-disabled')==='true')continue;var txt=((el.innerText||el.value||'')+'').replace(/\\s+/g,' ').trim().toLowerCase();var rank=99;if(txt==='next')rank=0;else if(txt==='continue')rank=1;else if(txt.indexOf('next')!==-1)rank=2;else if(txt.indexOf('continue')!==-1)rank=3;if(rank>=bestRank)continue;var r=el.getBoundingClientRect();if(r.width<2||r.height<2)continue;var W=el.ownerDocument.defaultView||window;var cs=W.getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0)continue;best=el;bestRank=rank;}if(!best)return false;try{best.scrollIntoView({block:'center',inline:'center'});}catch(e){}try{best.click();return true;}catch(e){}return false;})()`;
 
-const jsPageSignature = `(function(){try{return (location.href||'')+'|'+(document.body?document.body.innerText.slice(0,600):'');}catch(e){return '';}})()`;
+const jsPageSignature = `(function(){try{var nodes=${jsWalker};var t='';for(var i=0;i<nodes.length&&t.length<600;i++){t+=((nodes[i].innerText||nodes[i].textContent||'')+'')+' ';}return (location.href||'')+'|'+t.slice(0,600);}catch(e){return '';}})()`;
 
 const jsFillVisibleInput = (value) =>
-  `(function(){try{var inps=document.querySelectorAll('input');var best=null;for(var i=0;i<inps.length;i++){var el=inps[i];var t=(el.type||'text').toLowerCase();if(['password','hidden','checkbox','radio','submit','button','file','search'].indexOf(t)!==-1)continue;var r=el.getBoundingClientRect();if(r.width>=2&&r.height>=2){best=el;break;}}if(!best)return false;var setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;setter.call(best,${JSON.stringify(String(value))});best.dispatchEvent(new Event('input',{bubbles:true}));best.dispatchEvent(new Event('change',{bubbles:true}));return true;}catch(e){return false;}})()`;
+  `(function(){var nodes=${jsWalker};var bad=['password','hidden','checkbox','radio','submit','button','file','search'];try{for(var i=0;i<nodes.length;i++){var el=nodes[i];if(el.tagName!=='INPUT')continue;var t=(el.type||'text').toLowerCase();if(bad.indexOf(t)!==-1)continue;var r=el.getBoundingClientRect();if(r.width<2||r.height<2)continue;var W=el.ownerDocument.defaultView||window;var setter=Object.getOwnPropertyDescriptor(W.HTMLInputElement.prototype,'value').set;setter.call(el,${JSON.stringify(String(value))});el.dispatchEvent(new W.Event('input',{bubbles:true}));el.dispatchEvent(new W.Event('change',{bubbles:true}));return true;}}catch(e){}return false;})()`;
 
 const jsFillPassword = (value) =>
-  `(function(){try{var inps=document.querySelectorAll('input[type="password"]');var best=null;for(var i=0;i<inps.length;i++){var r=inps[i].getBoundingClientRect();if(r.width>=2&&r.height>=2){best=inps[i];break;}}if(!best)return false;var setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;setter.call(best,${JSON.stringify(String(value))});best.dispatchEvent(new Event('input',{bubbles:true}));best.dispatchEvent(new Event('change',{bubbles:true}));return true;}catch(e){return false;}})()`;
+  `(function(){var nodes=${jsWalker};try{for(var i=0;i<nodes.length;i++){var el=nodes[i];if(el.tagName!=='INPUT'||(el.type||'').toLowerCase()!=='password')continue;var r=el.getBoundingClientRect();if(r.width<2||r.height<2)continue;var W=el.ownerDocument.defaultView||window;var setter=Object.getOwnPropertyDescriptor(W.HTMLInputElement.prototype,'value').set;setter.call(el,${JSON.stringify(String(value))});el.dispatchEvent(new W.Event('input',{bubbles:true}));el.dispatchEvent(new W.Event('change',{bubbles:true}));return true;}}catch(e){}return false;})()`;
 
 const jsFillOtp = (code) => {
   const selector =
     "input[autocomplete='one-time-code'],input[aria-label='6-digit security code'],input[inputmode='numeric'][maxlength='6'],input[type='tel'],input[type='number']";
-  return `(function(){try{var sel=${JSON.stringify(selector)};var el=document.querySelector(sel);if(!el){var inps=document.querySelectorAll('input');for(var i=0;i<inps.length;i++){var r=inps[i].getBoundingClientRect();if(r.width>=2&&r.height>=2){el=inps[i];break;}}}if(!el)return false;var setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;setter.call(el,${JSON.stringify(String(code))});el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));return true;}catch(e){return false;}})()`;
+  return `(function(){var nodes=${jsWalker};var sel=${JSON.stringify(selector)};var picked=null;try{for(var i=0;i<nodes.length;i++){var el=nodes[i];if(el.tagName!=='INPUT')continue;var r=el.getBoundingClientRect();if(r.width<2||r.height<2)continue;try{if(el.matches(sel)){picked=el;break;}}catch(e){}if(!picked&&(el.type==='tel'||el.type==='number'||(el.getAttribute('inputmode')||'')==='numeric')){picked=el;break;}}if(!picked){for(var j=0;j<nodes.length;j++){var e2=nodes[j];if(e2.tagName!=='INPUT')continue;var r2=e2.getBoundingClientRect();if(r2.width>=2&&r2.height>=2){picked=e2;break;}}}if(!picked)return false;var W=picked.ownerDocument.defaultView||window;var setter=Object.getOwnPropertyDescriptor(W.HTMLInputElement.prototype,'value').set;setter.call(picked,${JSON.stringify(String(code))});picked.dispatchEvent(new W.Event('input',{bubbles:true}));picked.dispatchEvent(new W.Event('change',{bubbles:true}));return true;}catch(e){return false;}})()`;
 };
 
-const jsSelectYear = `(function(){try{var sels=document.querySelectorAll('select');for(var i=0;i<sels.length;i++){var s=sels[i];var years=[];for(var j=0;j<s.options.length;j++){var v=(s.options[j].value||s.options[j].text||'').trim();if(/^(19|20)\\d{2}$/.test(v))years.push(v);}if(years.length){var pick=years[Math.floor(Math.random()*years.length)];s.value=pick;s.dispatchEvent(new Event('change',{bubbles:true}));return 'select:'+pick;}}var nodes=document.querySelectorAll('button,[role="button"],div,span');var ys=[];for(var k=0;k<nodes.length;k++){var tx=(nodes[k].innerText||'').trim();if(/^(19|20)\\d{2}$/.test(tx))ys.push(nodes[k]);}if(ys.length){ys[Math.floor(Math.random()*ys.length)].click();return 'text';}}catch(e){}return false;})()`;
+const jsSelectYear = `(function(){var nodes=${jsWalker};try{for(var i=0;i<nodes.length;i++){var s=nodes[i];if(s.tagName!=='SELECT')continue;var years=[];for(var j=0;j<s.options.length;j++){var v=(s.options[j].value||s.options[j].text||'').trim();if(/^(19|20)\\d{2}$/.test(v))years.push(v);}if(years.length){var pick=years[Math.floor(Math.random()*years.length)];s.value=pick;s.dispatchEvent(new Event('change',{bubbles:true}));return 'select:'+pick;}}var ys=[];for(var k=0;k<nodes.length;k++){var el=nodes[k];var tx=(el.innerText||'').trim();if(/^(19|20)\\d{2}$/.test(tx))ys.push(el);}if(ys.length){ys[Math.floor(Math.random()*ys.length)].click();return 'text';}}catch(e){}return false;})()`;
 
 const jsAccessDenied = `(function(){function scan(root,depth){if(!root||depth>4)return false;try{var t=((root.innerText||root.textContent||'')+'').toLowerCase();if(t.indexOf('access denied')!==-1)return true;var nodes=root.querySelectorAll('*');for(var i=0;i<nodes.length;i++){var n=nodes[i];if(n.shadowRoot&&scan(n.shadowRoot,depth+1))return true;}}catch(e){}return false;}if(scan(document,0))return true;try{var frames=document.querySelectorAll('iframe');for(var i=0;i<frames.length;i++){try{var d=frames[i].contentDocument;if(d&&scan(d,0))return true;}catch(e){}}}catch(e){}return false;})()`;
 
@@ -130,7 +134,9 @@ const jsOtpState = (otpUrl) => {
     "you're all set",
   ];
   const badMarkers = ["incorrect or has expired", "code is incorrect", "invalid code"];
-  return `(function(){try{var body=document.body?document.body.innerText.slice(0,4000):'';var low=body.toLowerCase();var ok=${JSON.stringify(okMarkers)};var bad=${JSON.stringify(badMarkers)};var success=false;for(var i=0;i<ok.length;i++){if(low.indexOf(ok[i])!==-1){success=true;break;}}var error=false;for(var j=0;j<bad.length;j++){if(low.indexOf(bad[j])!==-1){error=true;break;}}var url=location.href||'';var base=${JSON.stringify(String(otpUrl || ""))};function norm(u){u=u||'';while(u.length>1&&u.charAt(u.length-1)==='/')u=u.slice(0,-1);return u;}if(!success&&base&&norm(url)!==norm(base))success=true;var otp=!!document.querySelector("input[autocomplete='one-time-code'],input[aria-label='6-digit security code'],input[inputmode='numeric'][maxlength='6']");return JSON.stringify({error:error,success:success,otpPage:otp,url:url,body:body.slice(0,500)});}catch(e){return JSON.stringify({error:false,success:false,otpPage:false,url:'',body:''});}})()`;
+  const otpSelector =
+    "input[autocomplete='one-time-code'],input[aria-label='6-digit security code'],input[inputmode='numeric'][maxlength='6']";
+  return `(function(){try{var nodes=${jsWalker};var body='';for(var i=0;i<nodes.length&&body.length<4000;i++){body+=((nodes[i].innerText||nodes[i].textContent||'')+'')+' ';}var low=body.toLowerCase();var ok=${JSON.stringify(okMarkers)};var bad=${JSON.stringify(badMarkers)};var success=false;for(var a=0;a<ok.length;a++){if(low.indexOf(ok[a])!==-1){success=true;break;}}var error=false;for(var b=0;b<bad.length;b++){if(low.indexOf(bad[b])!==-1){error=true;break;}}var url=location.href||'';var base=${JSON.stringify(String(otpUrl || ""))};function norm(u){u=u||'';while(u.length>1&&u.charAt(u.length-1)==='/')u=u.slice(0,-1);return u;}if(!success&&base&&norm(url)!==norm(base))success=true;var otp=false;var sel=${JSON.stringify(otpSelector)};for(var c=0;c<nodes.length;c++){var el=nodes[c];if(el.tagName==='INPUT'){try{if(el.matches(sel)){otp=true;break;}}catch(e){}}}return JSON.stringify({error:error,success:success,otpPage:otp,url:url,body:body.slice(0,500)});}catch(e){return JSON.stringify({error:false,success:false,otpPage:false,url:'',body:''});}})()`;
 };
 
 // --- small helpers ------------------------------------------------------------
@@ -140,6 +146,11 @@ const hasNative = () =>
 
 const nativeHas = (name) =>
   hasNative() && typeof window.NativeBrowser[name] === "function";
+
+const nativeHasProfile = (name) => {
+  const suffixed = NATIVE_PROFILE_METHODS[name];
+  return nativeHas(name) || (!!suffixed && nativeHas(suffixed));
+};
 
 const callNative = (name, ...args) => {
   if (!nativeHas(name)) return false;
@@ -173,7 +184,8 @@ const unquoteJs = (value) => {
   return parsed && typeof parsed === "string" ? parsed : value;
 };
 
-const clampProfileCount = (value) => Math.min(PROFILE_LIMIT, Math.max(1, Number(value) || 1));
+const clampProfileCount = (value) =>
+  Math.min(PROFILE_LIMIT, Math.max(1, Math.round(Number(value) || 1)));
 
 const readPrefsString = () => {
   if (nativeHas("getPrefs")) {
@@ -438,10 +450,6 @@ export default function App() {
   const [isRunning, setIsRunning] = useState(false);
   const [activeProfile, setActiveProfile] = useState(0);
   const [profileStates, setProfileStates] = useState(initialProfileStates);
-  const [logs, setLogs] = useState([
-    { time: "--:--:--", text: "App ready. Phase-5 engine loaded.", type: "info" },
-  ]);
-  const [lastUas, setLastUas] = useState(() => Array(PROFILE_LIMIT).fill(""));
   const [accountsCount, setAccountsCount] = useState(() =>
     countAccountLines(readAccountsString())
   );
@@ -465,20 +473,19 @@ export default function App() {
   const currentStatus = profileStates[activeProfile] || { title: "Ready", sub: "" };
 
   const profileMethod = (profile) => {
-    if (profileCount >= 3 && profile >= 2) return "method1";
-    if (profileCount >= 2 && profile < 2) return "method5";
+    if (profileCount >= 4) {
+      return Math.floor(profile / 2) % 2 === 0 ? "method5" : "method1";
+    }
     return normalizeMethod(settings.uploadMethod);
   };
 
   const profileMethodLabel = (profile) =>
     profileMethod(profile) === "method1" ? "M1" : "M5";
 
-  const addLog = (text, type = "info") => {
-    const time = new Date().toLocaleTimeString();
-    setLogs((prev) => [{ time, text, type }, ...prev].slice(0, 160));
-  };
+  // Log panel removed from UI; keep a no-op so engine call sites stay intact.
+  const addLog = () => {};
 
-  const logP = (profile, text, type = "info") => addLog(`[P${profile + 1}] ${text}`, type);
+  const logP = () => {};
 
   const setProfileStatus = (profile, title, sub) => {
     setProfileStates((prev) =>
@@ -532,9 +539,14 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    const t = setTimeout(() => syncBox(), 0);
+    return () => clearTimeout(t);
+  }, [activeProfile]);
+
   const evalJsFor = (js, profile, timeoutMs = 6000) =>
     new Promise((resolve) => {
-      if (!nativeHas("evaluateJs")) {
+      if (!nativeHasProfile("evaluateJs")) {
         resolve(null);
         return;
       }
@@ -636,7 +648,7 @@ export default function App() {
         const sig = await evalJsFor(jsPageSignature, profile);
         return !!sig && sig !== before;
       },
-      8000,
+      15000,
       state,
       token,
       profile
@@ -653,7 +665,6 @@ export default function App() {
       return false;
     }
     const ua = pickUserAgent(settings.uaMode, settings.customUserAgent);
-    setLastUas((prev) => prev.map((value, index) => (index === profile ? ua : value)));
     logP(profile, `${reason} - profile clear + new UA + restart (${state.restarts}/3)`, "warning");
     callNative("clearProfileData", profile);
     callNativeProfile("startSession", profile, settings.targetUrl, ua, false);
@@ -1111,7 +1122,7 @@ export default function App() {
             profile
           );
         },
-        8000,
+        15000,
         state,
         token,
         profile
@@ -1129,7 +1140,7 @@ export default function App() {
         const inputReady = await evalJsFor(jsHasVisibleTextInput, profile);
         return inputReady === true || inputReady === "true";
       },
-      Math.min(stepTimeout, 30000),
+      stepTimeout,
       state,
       token,
       profile
@@ -1152,7 +1163,7 @@ export default function App() {
         );
         return seen === true || seen === "true";
       },
-      8000,
+      15000,
       state,
       token,
       profile
@@ -1173,7 +1184,7 @@ export default function App() {
         const seen = await evalJsFor(jsHasPasswordInput, profile);
         return seen === true || seen === "true";
       },
-      8000,
+      15000,
       state,
       token,
       profile
@@ -1193,7 +1204,7 @@ export default function App() {
         );
         return seen === true || seen === "true";
       },
-      8000,
+      15000,
       state,
       token,
       profile
@@ -1228,7 +1239,7 @@ export default function App() {
         );
         return seen === true || seen === "true";
       },
-      Math.min(stepTimeout, 45000),
+      stepTimeout,
       state,
       token,
       profile
@@ -1254,7 +1265,7 @@ export default function App() {
         const ready = await evalJsFor(jsHasVisibleTextInput, profile);
         return ready === true || ready === "true";
       },
-      30000,
+      stepTimeout,
       state,
       token,
       profile
@@ -1272,7 +1283,7 @@ export default function App() {
         const sig = await evalJsFor(jsPageSignature, profile);
         return !!sig && sig !== before;
       },
-      10000,
+      15000,
       state,
       token,
       profile
@@ -1284,7 +1295,7 @@ export default function App() {
         const ready = await evalJsFor(jsHasVisibleTextInput, profile);
         return ready === true || ready === "true";
       },
-      30000,
+      stepTimeout,
       state,
       token,
       profile
@@ -1323,7 +1334,7 @@ export default function App() {
           if (parsed && (parsed.success || parsed.error)) return parsed;
           return null;
         },
-        12000,
+        20000,
         state,
         token,
         profile
@@ -1411,7 +1422,7 @@ export default function App() {
         );
         return seen === true || seen === "true";
       },
-      15000,
+      20000,
       state,
       token,
       profile
@@ -1460,7 +1471,10 @@ export default function App() {
   };
 
   const handleStart = () => {
-    if (runningRef.current) return;
+    if (runningRef.current) {
+      addLog("Start already running.", "warning");
+      return;
+    }
 
     const count = profileCount;
     const nextCounter = (Number(settings.uaCounter) || 0) + count;
@@ -1489,25 +1503,22 @@ export default function App() {
     }
 
     syncBox();
+    callNative("showProfile", 0);
     if (settings.clearOnStart) {
       callNative("clearBrowserData");
       addLog("Fresh session: browser data cleared before load.", "info");
     }
 
-    const startUas = Array(PROFILE_LIMIT).fill("");
     for (let profile = 0; profile < count; profile += 1) {
       const token = ++tokenSeqRef.current;
       runTokensRef.current[profile] = token;
       const ua = pickUserAgent(settings.uaMode, settings.customUserAgent);
-      startUas[profile] = ua;
       logP(profile, `Start · ${profileMethodLabel(profile)} · UA generated`, "success");
       callNativeProfile("startSession", profile, settings.targetUrl, ua, false);
       runEngine(token, profile).catch((error) =>
         logP(profile, `Engine error: ${error && error.message ? error.message : error}`, "error")
       );
     }
-    setLastUas(startUas);
-    callNative("showProfile", 0);
   };
 
   const handleStop = () => {
@@ -1522,7 +1533,6 @@ export default function App() {
           : { title: "Off", sub: "not started" }
       )
     );
-    setStatusTitleCompat();
     addLog(`Stop - ${profileCount} profile(s) stopped`, "warning");
 
     if (hasNative()) {
@@ -1531,15 +1541,6 @@ export default function App() {
     } else {
       addLog("Browser preview: native clear skipped.", "warning");
     }
-  };
-
-  const setStatusTitleCompat = () => {
-    // Kept as a no-op so the Stop handler stays readable after Phase-5 refactor.
-  };
-
-  const selectProfile = (profile) => {
-    setActiveProfile(profile);
-    callNative("showProfile", profile);
   };
 
   const openSetting = () => {
@@ -1590,76 +1591,106 @@ export default function App() {
     addLog("Draft reset to defaults (still needs Save).", "warning");
   };
 
-  const logTone = (type) => {
-    if (type === "success") return "text-emerald-300";
-    if (type === "warning") return "text-amber-300";
-    if (type === "error") return "text-rose-300";
-    return "text-slate-300";
+  const focusProfile = (profile) => {
+    const target = Math.min(profile, profileCount - 1);
+    setActiveProfile(target);
+    callNative("showProfile", target);
+  };
+
+  const handleReload = (profile) => {
+    if (!hasNative()) {
+      addLog("Browser preview: Reload skipped (native WebView unavailable).", "warning");
+      return;
+    }
+
+    const target = Math.min(profile, profileCount - 1);
+    const nextCounter = (Number(settings.uaCounter) || 0) + 1;
+    const next = { ...settings, uaCounter: nextCounter };
+    setSettings(next);
+    savePrefsString(JSON.stringify(next));
+
+    runTokensRef.current[target] = 0;
+    runningRef.current = true;
+    setIsRunning(true);
+    visibleRef.current = true;
+
+    const ua = pickUserAgent(settings.uaMode, settings.customUserAgent);
+    setActiveProfile(target);
+    setProfileStatus(target, "Reloading...", `${profileMethodLabel(target)} · clear + new UA`);
+    logP(target, "Reload: profile data cleared, new UA generated", "warning");
+
+    syncBox();
+    callNative("showProfile", target);
+    callNative("clearProfileData", target);
+    callNativeProfile("startSession", target, settings.targetUrl, ua, false);
+
+    const token = ++tokenSeqRef.current;
+    runTokensRef.current[target] = token;
+    runEngine(token, target).catch((error) =>
+      logP(target, `Engine error: ${error && error.message ? error.message : error}`, "error")
+    );
   };
 
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_top,#12284c_0%,#060b16_70%)] text-white flex flex-col items-center justify-between px-3.5 py-4 select-none">
       <header className="w-full max-w-[440px] text-center py-2.5 px-4 rounded-2xl bg-[#0a162c]/90 border border-sky-400/50 shadow-[0_0_18px_rgba(14,165,233,0.28)]">
         <h1 className="text-[22px] font-bold tracking-wide text-white">Halo World</h1>
-        <p className="text-[10px] text-slate-400 mt-0.5">Mobile · Meta Engine Phase-5</p>
+        <p className="text-[10px] text-slate-400 mt-0.5">
+          {profileCount} profiles · {accountsCount} account
+          {accountsCount === 1 ? "" : "s"} created
+        </p>
       </header>
 
-      <main className="flex-1 w-full max-w-[440px] my-3.5 p-2 rounded-[22px] bg-white/15 border border-slate-300/35 flex flex-col min-h-[430px] overflow-hidden shadow-xl">
-        <div
-          ref={boxRef}
-          className="w-full h-full flex-1 rounded-2xl bg-slate-950 text-slate-800 flex flex-col p-3.5 overflow-hidden"
-        >
-          <div className="flex gap-1 overflow-x-auto pb-1">
-            {Array.from({ length: profileCount }, (_, index) => (
-              <button
-                key={index}
-                type="button"
-                onClick={() => selectProfile(index)}
-                className={`shrink-0 px-2 py-1 rounded-lg text-[10px] font-bold transition ${
-                  activeProfile === index
-                    ? "bg-sky-600 text-white"
-                    : "bg-slate-800 text-slate-400"
-                }`}
-              >
-                P{index + 1} · {profileMethodLabel(index)}
-              </button>
-            ))}
-          </div>
+      <main className="w-full max-w-[440px] my-2 p-2 rounded-[22px] bg-white/15 border border-slate-300/35 flex flex-col gap-1.5 shadow-xl">
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-900/80 border border-slate-700/60 px-3 py-1.5">
+          <p className="truncate text-sm font-bold text-white">{currentStatus.title}</p>
+          <span
+            className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+              isRunning ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-700 text-slate-300"
+            }`}
+          >
+            {isRunning ? "RUNNING" : "IDLE"}
+          </span>
+        </div>
+        <p className="px-1 text-[11px] text-slate-400">{currentStatus.sub}</p>
 
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-bold text-white">{currentStatus.title}</p>
-            <span
-              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                isRunning ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-700 text-slate-300"
+        <div className="grid w-full grid-cols-2 gap-2" aria-label="Profile tabs">
+          {Array.from({ length: profileCount }, (_, index) => (
+            <div
+              key={index}
+              role="tab"
+              aria-selected={activeProfile === index}
+              onClick={() => focusProfile(index)}
+              className={`relative h-[96px] cursor-pointer overflow-hidden rounded-[12px] border transition ${
+                activeProfile === index
+                  ? "border-sky-400/80 bg-slate-100 ring-1 ring-sky-400/40"
+                  : "border-slate-700/70 bg-slate-100 hover:border-slate-500"
               }`}
             >
-              {isRunning ? "RUNNING" : "IDLE"}
-            </span>
-          </div>
-          <p className="text-[11px] text-slate-400 mt-1">{currentStatus.sub}</p>
-
-          <div className="mt-3 flex-1 min-h-0 overflow-y-auto space-y-1 text-left">
-            {logs.map((item, i) => (
-              <div key={i} className="flex gap-2 text-[10px] leading-snug">
-                <span className="shrink-0 text-slate-600">{item.time}</span>
-                <span className={`break-all ${logTone(item.type)}`}>{item.text}</span>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-2 pt-2 border-t border-slate-800 text-[10px] text-slate-500">
-            <span className="text-slate-400">P{activeProfile + 1} UA: </span>
-            <span className="break-all">{lastUas[activeProfile] || "not generated yet"}</span>
-          </div>
+              {activeProfile === index && <div ref={boxRef} className="absolute inset-0" />}
+              <button
+                type="button"
+                aria-label={`Reload profile ${index + 1}`}
+                title={`Profile ${index + 1}: clear data + new UA + restart`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  handleReload(index);
+                }}
+                className="absolute right-1 top-1 z-10 flex h-6 w-6 items-center justify-center rounded-md bg-slate-900/85 text-[11px] font-bold text-rose-300 transition hover:bg-rose-950/80 hover:text-rose-200 active:scale-95"
+              >
+                ↻
+              </button>
+            </div>
+          ))}
         </div>
       </main>
 
-      <footer className="w-full max-w-[440px] px-3.5 py-3 rounded-2xl bg-slate-900/90 border border-slate-400/30 flex items-center justify-between gap-2.5 shadow-lg">
+      <footer className="w-full max-w-[440px] px-3.5 py-2 rounded-2xl bg-slate-900/90 border border-slate-400/30 flex items-stretch gap-2.5 shadow-lg">
         <button
           type="button"
           onClick={handleStart}
           disabled={isRunning}
-          className="flex-1 py-3 px-3 rounded-xl font-bold text-base text-white bg-gradient-to-b from-green-500 to-green-700 shadow-[0_0_14px_rgba(34,197,94,0.45)] active:scale-95 transition disabled:opacity-45 disabled:active:scale-100"
+          className="flex-1 py-3 rounded-xl font-bold text-base text-white bg-gradient-to-b from-green-500 to-green-700 shadow-[0_0_14px_rgba(34,197,94,0.45)] active:scale-95 transition disabled:opacity-45 disabled:active:scale-100"
         >
           Start
         </button>
@@ -1667,7 +1698,7 @@ export default function App() {
         <button
           type="button"
           onClick={handleStop}
-          className="flex-1 py-3 px-3 rounded-xl font-bold text-base text-white bg-gradient-to-b from-red-500 to-red-700 shadow-[0_0_14px_rgba(239,68,68,0.4)] active:scale-95 transition"
+          className="flex-1 py-3 rounded-xl font-bold text-base text-white bg-gradient-to-b from-red-500 to-red-700 shadow-[0_0_14px_rgba(239,68,68,0.4)] active:scale-95 transition"
         >
           Stop
         </button>
@@ -1675,10 +1706,10 @@ export default function App() {
         <button
           type="button"
           onClick={openSetting}
-          className="px-2.5 py-1.5 rounded-xl text-slate-200 hover:text-white flex flex-col items-center gap-0.5 active:scale-95 transition"
+          className="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-200 hover:text-white hover:bg-slate-700 flex flex-col items-center justify-center gap-0.5 active:scale-95 transition"
         >
-          <span className="text-xl leading-none">⚙</span>
-          <span className="text-xs font-semibold">Setting</span>
+          <span className="text-lg leading-none">⚙</span>
+          <span className="text-[11px] font-bold">Setting</span>
         </button>
       </footer>
 
@@ -1699,24 +1730,27 @@ export default function App() {
               </button>
             </div>
 
-            <div className="flex gap-1.5 overflow-x-auto px-3 py-2 border-b border-slate-800">
-              {SECTIONS.map((sec) => (
+            <div className="grid grid-cols-3 gap-1.5 px-3 py-2 border-b border-slate-800">
+              {SECTIONS.map((sec, i) => (
                 <button
                   key={sec.id}
                   type="button"
                   onClick={() => setActiveSection(sec.id)}
-                  className={`shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition ${
+                  className={`min-w-0 rounded-xl px-1 py-2 text-center text-[11px] font-semibold transition ${
                     activeSection === sec.id
-                      ? "bg-sky-600 text-white"
+                      ? "bg-sky-600 text-white shadow-[0_0_10px_rgba(14,165,233,0.35)]"
                       : "bg-slate-800 text-slate-400"
                   }`}
                 >
-                  {sec.label}
+                  <span className="block text-[9px] font-bold opacity-60">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span className="block truncate">{sec.label}</span>
                 </button>
               ))}
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3">
+            <div className="flex-1 min-h-0 overflow-y-auto p-3.5 pb-5 space-y-3">
               {activeSection === "automation" ? (
                 <>
                   <SettingRow label="Target Link">
@@ -1761,17 +1795,16 @@ export default function App() {
                   </SettingRow>
                   <SettingRow
                     label="Profile Count"
-                    hint="Start-এ concurrent চলবে: P1/P2 Method-5, P3/P4 Method-1।"
+                    hint={`Start-এ ${PROFILE_LIMIT} পর্যন্ত concurrent চলবে। জোড়া অনুযায়ী Method-5 / Method-1।`}
                   >
-                    <select
+                    <input
+                      type="number"
+                      min="1"
+                      max={PROFILE_LIMIT}
                       value={draft.profileCount}
                       onChange={(e) => setDraft({ ...draft, profileCount: e.target.value })}
                       className={inputCls}
-                    >
-                      {[1, 2, 3, 4].map((n) => (
-                        <option key={n} value={n}>{n} profile</option>
-                      ))}
-                    </select>
+                    />
                   </SettingRow>
                   <SettingRow label="Page Wait (seconds)" hint="Global stuck watchdog — ডেস্কটপের মতোই।">
                     <input
@@ -1998,21 +2031,21 @@ export default function App() {
               <button
                 type="button"
                 onClick={saveSetting}
-                className="flex-1 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 font-bold text-xs text-white"
+                className="flex-[2] py-3 rounded-xl bg-sky-600 hover:bg-sky-500 font-bold text-xs text-white"
               >
                 Save
               </button>
               <button
                 type="button"
                 onClick={resetDraft}
-                className="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-semibold text-xs text-slate-300"
+                className="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-semibold text-xs text-slate-300"
               >
                 Reset
               </button>
               <button
                 type="button"
                 onClick={closeSetting}
-                className="px-3 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 font-semibold text-xs text-white"
+                className="flex-1 py-3 rounded-xl bg-slate-700 hover:bg-slate-600 font-semibold text-xs text-white"
               >
                 Close
               </button>

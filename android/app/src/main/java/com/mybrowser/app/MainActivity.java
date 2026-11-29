@@ -36,7 +36,7 @@ public class MainActivity extends BridgeActivity {
     private static final String PREFS_NAME = "mybrowser_prefs";
     private static final String PREFS_KEY_SETTINGS = "settings_json";
     private static final String PREFS_KEY_ACCOUNTS = "accounts_text";
-    private static final int PROFILE_LIMIT = 4;
+    private static final int PROFILE_LIMIT = 24;
 
     private final WebView[] metaWebViews = new WebView[PROFILE_LIMIT];
     private final String[] currentUserAgents = new String[PROFILE_LIMIT];
