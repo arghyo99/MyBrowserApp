@@ -1707,7 +1707,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top,#12284c_0%,#060b16_70%)] text-white flex flex-col items-center justify-between px-3.5 py-4 select-none">
+    <div className="h-[100dvh] overflow-hidden bg-[radial-gradient(circle_at_top,#12284c_0%,#060b16_70%)] text-white flex flex-col items-center px-3.5 py-3 select-none">
       <header className="w-full max-w-[440px] text-center py-2.5 px-4 rounded-2xl bg-[#0a162c]/90 border border-sky-400/50 shadow-[0_0_18px_rgba(14,165,233,0.28)]">
         <h1 className="text-[22px] font-bold tracking-wide text-white">Halo World</h1>
         <p className="text-[10px] text-slate-400 mt-0.5">
@@ -1716,7 +1716,7 @@ export default function App() {
         </p>
       </header>
 
-      <main className="w-full max-w-[440px] my-2 p-2 rounded-[22px] bg-white/15 border border-slate-300/35 flex flex-col gap-1.5 shadow-xl">
+      <main className="w-full max-w-[440px] my-1.5 p-2 rounded-[22px] bg-white/15 border border-slate-300/35 flex flex-1 min-h-0 flex-col gap-1.5 shadow-xl">
         <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-900/80 border border-slate-700/60 px-3 py-1.5">
           <p className="truncate text-sm font-bold text-white">{currentStatus.title}</p>
           <span
@@ -1749,7 +1749,7 @@ export default function App() {
         </div>
 
         <div
-          className="relative h-[96px] w-full overflow-hidden rounded-[12px] border border-sky-400/80 bg-slate-100 ring-1 ring-sky-400/40"
+          className="relative min-h-[96px] flex-1 w-full overflow-hidden rounded-[12px] border border-sky-400/80 bg-slate-100 ring-1 ring-sky-400/40"
           aria-label={`Profile ${visibleProfile + 1} view`}
         >
           <div ref={boxRef} className="absolute inset-0" />
@@ -1765,12 +1765,12 @@ export default function App() {
         </div>
       </main>
 
-      <footer className="w-full max-w-[440px] px-3.5 py-2 rounded-2xl bg-slate-900/90 border border-slate-400/30 flex items-stretch gap-2.5 shadow-lg">
+      <footer className="w-full max-w-[440px] px-3.5 py-1.5 rounded-2xl bg-slate-900/90 border border-slate-400/30 flex items-stretch gap-2 shadow-lg">
         <button
           type="button"
           onClick={handleStart}
           disabled={isRunning}
-          className="flex-1 py-3 rounded-xl font-bold text-base text-white bg-gradient-to-b from-green-500 to-green-700 shadow-[0_0_14px_rgba(34,197,94,0.45)] active:scale-95 transition disabled:opacity-45 disabled:active:scale-100"
+          className="flex-1 py-2 rounded-xl font-bold text-sm text-white bg-gradient-to-b from-green-500 to-green-700 shadow-[0_0_14px_rgba(34,197,94,0.45)] active:scale-95 transition disabled:opacity-45 disabled:active:scale-100"
         >
           Start
         </button>
@@ -1778,7 +1778,7 @@ export default function App() {
         <button
           type="button"
           onClick={handleStop}
-          className="flex-1 py-3 rounded-xl font-bold text-base text-white bg-gradient-to-b from-red-500 to-red-700 shadow-[0_0_14px_rgba(239,68,68,0.4)] active:scale-95 transition"
+          className="flex-1 py-2 rounded-xl font-bold text-sm text-white bg-gradient-to-b from-red-500 to-red-700 shadow-[0_0_14px_rgba(239,68,68,0.4)] active:scale-95 transition"
         >
           Stop
         </button>
@@ -1786,9 +1786,9 @@ export default function App() {
         <button
           type="button"
           onClick={openSetting}
-          className="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-200 hover:text-white hover:bg-slate-700 flex flex-col items-center justify-center gap-0.5 active:scale-95 transition"
+          className="flex-1 py-2 rounded-xl bg-slate-800 text-slate-200 hover:text-white hover:bg-slate-700 flex items-center justify-center gap-1 active:scale-95 transition"
         >
-          <span className="text-lg leading-none">⚙</span>
+          <span className="text-base leading-none">⚙</span>
           <span className="text-[11px] font-bold">Setting</span>
         </button>
       </footer>
