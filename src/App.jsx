@@ -1841,7 +1841,7 @@ export default function App() {
                       className={inputCls}
                     />
                   </SettingRow>
-                  <SettingRow label="Upload Method" hint="Profile-wise method নিচের profile tabs-এ দেখা যাবে।">
+                  <SettingRow label="Upload Method" hint="Method-5 / Method-4 বাছাই করলে নিচে sub method দেখাবে।">
                     <select
                       value={draft.uploadMethod}
                       onChange={(e) => setDraft({ ...draft, uploadMethod: e.target.value })}
@@ -1853,26 +1853,30 @@ export default function App() {
                       <option value="method1">Method-1</option>
                     </select>
                   </SettingRow>
-                  <SettingRow label="Method-4 Base">
-                    <select
-                      value={draft.method4Base}
-                      onChange={(e) => setDraft({ ...draft, method4Base: e.target.value })}
-                      className={inputCls}
-                    >
-                      <option value="method1">Method-1</option>
-                      <option value="method2">Method-2</option>
-                    </select>
-                  </SettingRow>
-                  <SettingRow label="Method-5 Base">
-                    <select
-                      value={draft.method5Base}
-                      onChange={(e) => setDraft({ ...draft, method5Base: e.target.value })}
-                      className={inputCls}
-                    >
-                      <option value="method1">Method-1</option>
-                      <option value="method2">Method-2</option>
-                    </select>
-                  </SettingRow>
+                  {draft.uploadMethod === "method4" ? (
+                    <SettingRow label="Method-4 Sub Method" hint="Method-4-এর নিচে Method-1 / Method-2 ব্যবহার হবে।">
+                      <select
+                        value={draft.method4Base}
+                        onChange={(e) => setDraft({ ...draft, method4Base: e.target.value })}
+                        className={inputCls}
+                      >
+                        <option value="method1">Method-1</option>
+                        <option value="method2">Method-2</option>
+                      </select>
+                    </SettingRow>
+                  ) : null}
+                  {draft.uploadMethod === "method5" ? (
+                    <SettingRow label="Method-5 Sub Method" hint="Method-5-এর নিচে Method-1 / Method-2 ব্যবহার হবে।">
+                      <select
+                        value={draft.method5Base}
+                        onChange={(e) => setDraft({ ...draft, method5Base: e.target.value })}
+                        className={inputCls}
+                      >
+                        <option value="method1">Method-1</option>
+                        <option value="method2">Method-2</option>
+                      </select>
+                    </SettingRow>
+                  ) : null}
                   <SettingRow
                     label="Profile Count"
                     hint={`Start-এ ${PROFILE_LIMIT} পর্যন্ত concurrent চলবে। জোড়া অনুযায়ী Method-5 / Method-1।`}
@@ -1926,14 +1930,16 @@ export default function App() {
                       ))}
                     </select>
                   </SettingRow>
-                  <SettingRow label="Mail Domain" hint="Mail.cx / Mail.td-এ preferred domain; 'random' দিলে API domain।">
-                    <input
-                      type="text"
-                      value={draft.mailDomain}
-                      onChange={(e) => setDraft({ ...draft, mailDomain: e.target.value })}
-                      className={inputCls}
-                    />
-                  </SettingRow>
+                  {["mailcx", "mailtd"].includes(normalizeProvider(draft.mailProvider)) ? (
+                    <SettingRow label="Mail Domain" hint="Mail.cx / Mail.td-এ preferred domain; 'random' দিলে API domain।">
+                      <input
+                        type="text"
+                        value={draft.mailDomain}
+                        onChange={(e) => setDraft({ ...draft, mailDomain: e.target.value })}
+                        className={inputCls}
+                      />
+                    </SettingRow>
+                  ) : null}
                   <SettingRow label="Temp Email" hint="API provider-এ নতুন email বানানো হয়; Hotmail-এ account list ব্যবহৃত হয়।">
                     <input
                       type="text"
@@ -2008,15 +2014,17 @@ export default function App() {
                     checked={draft.rotateEnabled}
                     onChange={(v) => setDraft({ ...draft, rotateEnabled: v })}
                   />
-                  <SettingRow label="Rotate every (cycles)">
-                    <input
-                      type="number"
-                      min="1"
-                      value={draft.rotateEvery}
-                      onChange={(e) => setDraft({ ...draft, rotateEvery: e.target.value })}
-                      className={inputCls}
-                    />
-                  </SettingRow>
+                  {draft.rotateEnabled ? (
+                    <SettingRow label="Rotate every (cycles)">
+                      <input
+                        type="number"
+                        min="1"
+                        value={draft.rotateEvery}
+                        onChange={(e) => setDraft({ ...draft, rotateEvery: e.target.value })}
+                        className={inputCls}
+                      />
+                    </SettingRow>
+                  ) : null}
                   <ToggleRow
                     label="Clear browser data on Start"
                     hint="Start-এ নতুন UA-এর সাথে fresh session।"
