@@ -104,7 +104,9 @@ const jsClickAny = (texts) => {
   return `(function(){var nodes=${jsWalker};var arr=${JSON.stringify(arr)};var best=null,bestScore=1e18;for(var i=0;i<nodes.length;i++){var el=nodes[i];var tag=el.tagName;var isTarget=tag==='BUTTON'||tag==='A'||tag==='INPUT'||tag==='DIV'||tag==='SPAN'||el.getAttribute('role')==='button';if(!isTarget)continue;var txt=((el.innerText||el.value||'')+'').replace(/\\s+/g,' ').trim().toLowerCase();var hit=-1;for(var j=0;j<arr.length;j++){if(txt.indexOf(arr[j])!==-1){hit=j;break;}}if(hit<0)continue;var r=el.getBoundingClientRect();if(r.width<2||r.height<2)continue;var W=el.ownerDocument.defaultView||window;var cs=W.getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0)continue;var role=el.getAttribute('role');var priority=(tag==='BUTTON'||tag==='A'||tag==='INPUT'||(tag==='DIV'&&role==='button'))?0:(tag==='DIV'?1:2);var exact=txt===arr[hit]?0:1;var score=priority*1e15+exact*1e12+txt.length*1e6+Math.max(0,r.width*r.height);if(score<bestScore){best=el;bestScore=score;}}if(!best)return false;try{best.scrollIntoView({block:'center',inline:'center'});}catch(e){}try{best.click();return true;}catch(e){}try{best.dispatchEvent(new (best.ownerDocument.defaultView||window).MouseEvent('click',{bubbles:true}));return true;}catch(e){}return false;})()`;
 };
 
-const jsClickNextContinue = `(function(){var nodes=${jsWalker};var best=null,bestRank=99;for(var i=0;i<nodes.length;i++){var el=nodes[i];if(el.disabled||el.getAttribute('aria-disabled')==='true')continue;var txt=((el.innerText||el.value||'')+'').replace(/\\s+/g,' ').trim().toLowerCase();var rank=99;if(txt==='next')rank=0;else if(txt==='continue')rank=1;else if(txt.indexOf('next')!==-1)rank=2;else if(txt.indexOf('continue')!==-1)rank=3;if(rank>=bestRank)continue;var r=el.getBoundingClientRect();if(r.width<2||r.height<2)continue;var W=el.ownerDocument.defaultView||window;var cs=W.getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0)continue;best=el;bestRank=rank;}if(!best)return false;try{best.scrollIntoView({block:'center',inline:'center'});}catch(e){}try{best.click();return true;}catch(e){}return false;})()`;
+const jsClickNextContinue = `(function(){var nodes=${jsWalker};var best=null,bestScore=1e18;for(var i=0;i<nodes.length;i++){var el=nodes[i];if(el.disabled||el.getAttribute('aria-disabled')==='true')continue;var txt=((el.innerText||el.value||'')+'').replace(/\\s+/g,' ').trim().toLowerCase();var rank=99;if(txt==='next')rank=0;else if(txt==='continue')rank=1;else if(txt.indexOf('next')!==-1)rank=2;else if(txt.indexOf('continue')!==-1)rank=3;if(rank===99)continue;var r=el.getBoundingClientRect();if(r.width<2||r.height<2)continue;var W=el.ownerDocument.defaultView||window;var cs=W.getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0)continue;var role=(el.getAttribute('role')||'').toLowerCase();var interactive=(el.tagName==='BUTTON'||el.tagName==='A'||role==='button'||el.tabIndex>=0)?0:(el.tagName==='DIV'?1:2);var score=rank*1e15+interactive*1e12+txt.length*1e6+Math.max(0,r.width*r.height);if(score<bestScore){best=el;bestScore=score;}}if(!best)return false;try{best.scrollIntoView({block:'center',inline:'center'});}catch(e){}try{best.click();return true;}catch(e){}try{best.dispatchEvent(new (best.ownerDocument.defaultView||window).MouseEvent('click',{bubbles:true}));return true;}catch(e){}return false;})()`;
+
+const jsMetaChooserTop = `(function(){var pageText=(document.body&&(document.body.innerText||document.body.textContent)||'').toLowerCase();var chooser=pageText.indexOf('log in with your meta account')!==-1||pageText.indexOf('choose an account')!==-1;if(!chooser)return 0;var nodes=${jsWalker};var best=null;for(var i=0;i<nodes.length;i++){var el=nodes[i];var txt=((el.innerText||el.textContent||'')+'').replace(/\\s+/g,' ').trim();var accountRow=txt.indexOf('@')!==-1||(chooser&&/muse|meta ai|and more/i.test(txt));if(!txt||!accountRow||txt.length>90)continue;if(/use another account|another account|log in with a different/i.test(txt))continue;var r=el.getBoundingClientRect();if(r.width<8||r.height<8)continue;var W=el.ownerDocument.defaultView||window;var cs=W.getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0)continue;var role=(el.getAttribute('role')||'').toLowerCase();var interactive=(el.tagName==='BUTTON'||el.tagName==='A'||role==='button'||el.tabIndex>=0)?0:1;if(!best||interactive<best.interactive||r.top<best.top-4||(Math.abs(r.top-best.top)<=4&&txt.length<best.txt.length))best={el:el,top:r.top,interactive:interactive,txt:txt};}if(!best)return -1;var el=best.el;for(var k=0;k<8&&el;k+=1){var role2=(el.getAttribute('role')||'').toLowerCase();if(el.tagName==='BUTTON'||el.tagName==='A'||role2==='button'||el.tabIndex>=0)break;el=el.parentElement;}if(!el)return -1;try{el.scrollIntoView({block:'center',inline:'center'});}catch(e){}try{el.click();return 1;}catch(e){}return -1;})()`;
 
 const jsPageSignature = `(function(){try{var nodes=${jsWalker};var t='';for(var i=0;i<nodes.length&&t.length<600;i++){t+=((nodes[i].innerText||nodes[i].textContent||'')+'')+' ';}return (location.href||'')+'|'+t.slice(0,600);}catch(e){return '';}})()`;
 
@@ -120,7 +122,15 @@ const jsFillOtp = (code) => {
   return `(function(){var nodes=${jsWalker};var sel=${JSON.stringify(selector)};var picked=null;try{for(var i=0;i<nodes.length;i++){var el=nodes[i];if(el.tagName!=='INPUT')continue;var r=el.getBoundingClientRect();if(r.width<2||r.height<2)continue;try{if(el.matches(sel)){picked=el;break;}}catch(e){}if(!picked&&(el.type==='tel'||el.type==='number'||(el.getAttribute('inputmode')||'')==='numeric')){picked=el;break;}}if(!picked){for(var j=0;j<nodes.length;j++){var e2=nodes[j];if(e2.tagName!=='INPUT')continue;var r2=e2.getBoundingClientRect();if(r2.width>=2&&r2.height>=2){picked=e2;break;}}}if(!picked)return false;var W=picked.ownerDocument.defaultView||window;var setter=Object.getOwnPropertyDescriptor(W.HTMLInputElement.prototype,'value').set;setter.call(picked,${JSON.stringify(String(code))});picked.dispatchEvent(new W.Event('input',{bubbles:true}));picked.dispatchEvent(new W.Event('change',{bubbles:true}));return true;}catch(e){return false;}})()`;
 };
 
-const jsSelectYear = `(function(){var nodes=${jsWalker};try{for(var i=0;i<nodes.length;i++){var s=nodes[i];if(s.tagName!=='SELECT')continue;var years=[];for(var j=0;j<s.options.length;j++){var v=(s.options[j].value||s.options[j].text||'').trim();if(/^(19|20)\\d{2}$/.test(v))years.push(v);}if(years.length){var pick=years[Math.floor(Math.random()*years.length)];s.value=pick;s.dispatchEvent(new Event('change',{bubbles:true}));return 'select:'+pick;}}var ys=[];for(var k=0;k<nodes.length;k++){var el=nodes[k];var tx=(el.innerText||'').trim();if(/^(19|20)\\d{2}$/.test(tx))ys.push(el);}if(ys.length){ys[Math.floor(Math.random()*ys.length)].click();return 'text';}}catch(e){}return false;})()`;
+const jsDobVisible = `(function(el){if(!el)return false;var W=el.ownerDocument.defaultView||window;for(var p=el;p;p=p.parentElement){var cs=W.getComputedStyle(p);if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0)return false;}return true;})`;
+
+const jsDobOpen = (kind) =>
+  `(function(){var label=${JSON.stringify(`Select ${kind}`)};var visible=${jsDobVisible};var combo=Array.from(document.querySelectorAll('[role=combobox]')).find(function(el){return ((el.getAttribute('aria-label')||'')+'').toLowerCase()===label.toLowerCase()&&visible(el);});if(!combo)return false;if(combo.getAttribute('aria-expanded')!=='true')combo.click();return true;})()`;
+
+const jsDobPick = (kind) =>
+  `(function(){var kind=${JSON.stringify(kind)};var visible=${jsDobVisible};var label='Select '+kind;var combo=Array.from(document.querySelectorAll('[role=combobox]')).find(function(el){return ((el.getAttribute('aria-label')||'')+'').toLowerCase()===label.toLowerCase()&&visible(el);});if(!combo)return 'no-combo';var id=combo.getAttribute('aria-controls');var list=id?document.getElementById(id):null;if(!list)list=Array.from(document.querySelectorAll('[role=listbox]')).find(visible);if(!list)return 'no-listbox';var opts=Array.from(list.querySelectorAll('[role=option]')).filter(visible);var texts=opts.map(function(o){return ((o.innerText||o.textContent||'')+'').trim();}).filter(Boolean);var pool=texts;if(kind==='day')pool=texts.filter(function(t){return /^\\d{1,2}$/.test(t)&&Number(t)>=1&&Number(t)<=28;});if(kind==='month')pool=texts.filter(function(t){return /^(January|February|March|April|May|June|July|August|September|October|November|December)$/i.test(t);});if(kind==='year')pool=texts.filter(function(t){return /^(19|20)\\d{2}$/.test(t)&&Number(t)>=1980&&Number(t)<=2005;});if(!pool.length)pool=texts;var current=((combo.innerText||combo.textContent||'')+'').replace(/\\s+/g,' ').trim();var fresh=pool.filter(function(t){return current.indexOf(t)===-1;});var use=fresh.length?fresh:pool;if(!use.length)return 'no-option';var target=use[Math.floor(Math.random()*use.length)];var option=opts.find(function(o){return ((o.innerText||o.textContent||'')+'').trim()===target;});if(!option)return 'no-option';option.click();return target;})()`;
+
+const jsDobRead = `(function(){var visible=${jsDobVisible};var out={};['day','month','year'].forEach(function(kind){var combo=Array.from(document.querySelectorAll('[role=combobox]')).find(function(el){return ((el.getAttribute('aria-label')||'')+'').toLowerCase()===('select '+kind)&&visible(el);});out[kind]=combo?((combo.innerText||combo.textContent||'')+'').replace(/\\s+/g,' ').trim():'missing';});return JSON.stringify(out);})()`;
 
 const jsAccessDenied = `(function(){function scan(root,depth){if(!root||depth>4)return false;try{var t=((root.innerText||root.textContent||'')+'').toLowerCase();if(t.indexOf('access denied')!==-1)return true;var nodes=root.querySelectorAll('*');for(var i=0;i<nodes.length;i++){var n=nodes[i];if(n.shadowRoot&&scan(n.shadowRoot,depth+1))return true;}}catch(e){}return false;}if(scan(document,0))return true;try{var frames=document.querySelectorAll('iframe');for(var i=0;i<frames.length;i++){try{var d=frames[i].contentDocument;if(d&&scan(d,0))return true;}catch(e){}}}catch(e){}return false;})()`;
 
@@ -489,6 +499,18 @@ export default function App() {
   const profileMethodLabel = (profile) =>
     profileMethod(profile) === "method1" ? "M1" : "M5";
 
+  const baseMethod = (profile) => {
+    if (profileMethod(profile) === "method1") return "method1";
+    const raw = profileMethod(profile) === "method5" ? settings.method5Base : settings.method4Base;
+    const value = String(raw || "").toLowerCase();
+    return value.includes("method2") || value === "2" || value.includes("m2")
+      ? "method2"
+      : "method1";
+  };
+
+  const baseMethodLabel = (profile) =>
+    baseMethod(profile) === "method2" ? "Base M2" : "Base M1";
+
   // Log panel removed from UI; keep a no-op so engine call sites stay intact.
   const addLog = () => {};
 
@@ -666,6 +688,29 @@ export default function App() {
     return !!changed;
   };
 
+  const setDobAll = async (state, token, profile) => {
+    const parts = [];
+    for (let attempt = 0; attempt < 30 && active(token, profile); attempt += 1) {
+      const ready = safeParse(unquoteJs(await evalJsFor(jsDobRead, profile)));
+      if (ready && ["day", "month", "year"].every((kind) => ready[kind] && ready[kind] !== "missing")) break;
+      await sleep(400);
+    }
+    for (const kind of ["day", "month", "year"]) {
+      if (!active(token, profile)) break;
+      const opened = unquoteJs(await evalJsFor(jsDobOpen(kind), profile));
+      if (!opened || opened === "false") {
+        parts.push(`${kind}:open-fail`);
+        continue;
+      }
+      await sleep(250);
+      const picked = unquoteJs(await evalJsFor(jsDobPick(kind), profile));
+      parts.push(`${kind}:${picked || "fail"}`);
+      await sleep(250);
+    }
+    const raw = unquoteJs(await evalJsFor(jsDobRead, profile));
+    return raw || parts.join(" ");
+  };
+
   const restartWithNewUa = (state, reason, token, profile) => {
     state.restarts += 1;
     if (state.restarts > 3) {
@@ -686,14 +731,26 @@ export default function App() {
     setProfileStatus(profile, "Opening Meta", "www.meta.ai → Log in");
     logP(profile, "Fast entry: loading www.meta.ai", "info");
     callNativeProfile("loadUrl", profile, META_ENTRY_URL);
+    await sleep(1200);
 
     const loginClicked = await waitOptional(
       "meta.ai Log in",
       async () => {
+        const authReached = await evalJsFor(
+          jsHasAnyText(["Log in or create an account", "Continue with Facebook"]),
+          profile
+        );
+        if (authReached === true || authReached === "true") return true;
         const has = await evalJsFor(jsHasAnyText(["Log in", "Log In"]), profile);
         if (has !== true && has !== "true") return false;
         const clicked = await evalJsFor(jsClickAny(["Log in", "Log In"]), profile);
-        return clicked === true || clicked === "true";
+        if (clicked !== true && clicked !== "true") return false;
+        await sleep(600);
+        const reached = await evalJsFor(
+          jsHasAnyText(["Log in or create an account", "Continue with Facebook"]),
+          profile
+        );
+        return reached === true || reached === "true";
       },
       stepTimeout,
       state,
@@ -715,10 +772,17 @@ export default function App() {
     const optionClicked = await waitOptional(
       "mobile number or email option",
       async () => {
+        const ready = await evalJsFor(jsHasVisibleTextInput, profile);
+        if (ready === true || ready === "true") return true;
         const has = await evalJsFor(jsHasAnyText(["Use mobile number or email address"]), profile);
         if (has !== true && has !== "true") return false;
         const clicked = await evalJsFor(jsClickAny(["Use mobile number or email address"]), profile);
-        return clicked === true || clicked === "true";
+        if (clicked !== true && clicked !== "true") return false;
+        await sleep(600);
+        const opened = await evalJsFor(jsHasAnyText(["What's your mobile number or email address?"]), profile);
+        if (opened === true || opened === "true") return true;
+        const afterReady = await evalJsFor(jsHasVisibleTextInput, profile);
+        return afterReady === true || afterReady === "true";
       },
       stepTimeout,
       state,
@@ -1173,7 +1237,7 @@ export default function App() {
     logP(profile, `Account saved: ${number || email}`, "success");
   };
 
-  const runMetaCreationPass = async (token, state, mail, profile) => {
+  const runMetaCreationPassBase2 = async (token, state, mail, profile) => {
     const stepTimeout = Math.max(5000, Number(settings.pageWaitSeconds) * 1000 || 120000);
     const method = profileMethod(profile);
     logP(profile, `Meta creation pass shuru (${method} · ${settings.mailProvider})`, "info");
@@ -1223,6 +1287,18 @@ export default function App() {
       emailFilled ? "success" : "error"
     );
     await clickNextAndVerify("Continue after email", state, token, profile);
+    await waitOptional(
+      "Meta account chooser after email",
+      async () => {
+        const raw = await evalJsFor(jsMetaChooserTop, profile);
+        const value = unquoteJs(raw);
+        return value === 1 || value === "1";
+      },
+      6000,
+      state,
+      token,
+      profile
+    );
 
     const dobSeen = await waitOptional(
       "DOB page",
@@ -1239,11 +1315,11 @@ export default function App() {
       profile
     );
     if (dobSeen) {
-      const year = await evalJsFor(jsSelectYear, profile);
+      const dob = await setDobAll(state, token, profile);
       logP(
         profile,
-        year ? `DOB year selected (${year})` : "DOB year selector not found",
-        year ? "success" : "warning"
+        `DOB set: ${dob}`,
+        dob && dob.indexOf("missing") === -1 ? "success" : "warning"
       );
       await clickNextAndVerify("Continue after DOB", state, token, profile);
     }
@@ -1263,6 +1339,18 @@ export default function App() {
       const filled = await evalJsFor(jsFillPassword(settings.defaultPassword), profile);
       logP(profile, filled ? "Password entered" : "Password fill fail", filled ? "success" : "error");
       await clickNextAndVerify("Continue after password", state, token, profile);
+      await waitOptional(
+        "Meta account chooser after password",
+        async () => {
+          const raw = await evalJsFor(jsMetaChooserTop, profile);
+          const value = unquoteJs(raw);
+          return value === 1 || value === "1";
+        },
+        6000,
+        state,
+        token,
+        profile
+      );
     }
 
     const detailsSeen = await waitOptional(
@@ -1324,7 +1412,186 @@ export default function App() {
     return mail;
   };
 
+  const runMetaCreationPassBase1 = async (token, state, mail, profile) => {
+    const stepTimeout = Math.max(5000, Number(settings.pageWaitSeconds) * 1000 || 120000);
+    const method = profileMethod(profile);
+    logP(profile, `Meta creation pass shuru (${method} · base Method-1 · ${settings.mailProvider})`, "info");
+
+    if (settings.cookieAllow) {
+      const clicked = await waitOptional(
+        "cookie allow",
+        async () => {
+          const has = await evalJsFor(
+            jsHasAnyText(["Allow all cookies", "Allow cookies", "Allow cookies and data"]),
+            profile
+          );
+          if (has !== true && has !== "true") return false;
+          return await evalJsFor(
+            jsClickAny(["Allow all cookies", "Allow cookies", "Allow cookies and data"]),
+            profile
+          );
+        },
+        15000,
+        state,
+        token,
+        profile
+      );
+      if (clicked) logP(profile, "Cookie allow clicked", "success");
+    }
+
+    await waitRequired(
+      "login entry",
+      async () => {
+        const hasOption = await evalJsFor(jsHasText("Use mobile number or email address"), profile);
+        if (hasOption === true || hasOption === "true") {
+          await evalJsFor(jsClickAny(["Use mobile number or email address"]), profile);
+        }
+        const inputReady = await evalJsFor(jsHasVisibleTextInput, profile);
+        return inputReady === true || inputReady === "true";
+      },
+      stepTimeout,
+      state,
+      token,
+      profile
+    );
+
+    const emailFilled = await evalJsFor(jsFillVisibleInput(mail.email), profile);
+    logP(
+      profile,
+      emailFilled ? `Email entered: ${mail.email}` : "Email input fill fail",
+      emailFilled ? "success" : "error"
+    );
+    await clickNextAndVerify("Continue after email", state, token, profile);
+
+    await waitOptional(
+      "create / get started",
+      async () => {
+        const clicked = await evalJsFor(
+          jsClickAny(["Create account", "Get started", "Get started on Meta AI"]),
+          profile
+        );
+        return clicked === true || clicked === "true";
+      },
+      15000,
+      state,
+      token,
+      profile
+    );
+
+    const name = randomName();
+    const named = await evalJsFor(jsFillVisibleInput(name), profile);
+    logP(profile, named ? `Name entered: ${name}` : "Name input fill fail", named ? "success" : "warning");
+
+    const dobSeen = await waitOptional(
+      "DOB page",
+      async () => {
+        const seen = await evalJsFor(
+          jsHasAnyText(["Get started on Meta AI", "Date of Birth", "date of birth"]),
+          profile
+        );
+        return seen === true || seen === "true";
+      },
+      15000,
+      state,
+      token,
+      profile
+    );
+    if (dobSeen) {
+      const dob = await setDobAll(state, token, profile);
+      logP(profile, `DOB set: ${dob}`, dob && dob.indexOf("missing") === -1 ? "success" : "warning");
+      await clickNextAndVerify("Continue after DOB", state, token, profile);
+    }
+
+    await waitRequired(
+      "password page",
+      async () => {
+        const seen = await evalJsFor(jsHasPasswordInput, profile);
+        return seen === true || seen === "true";
+      },
+      stepTimeout,
+      state,
+      token,
+      profile
+    );
+    const passwordFilled = await evalJsFor(jsFillPassword(settings.defaultPassword), profile);
+    logP(profile, passwordFilled ? "Password entered" : "Password fill fail", passwordFilled ? "success" : "error");
+    await clickNextAndVerify("Continue after password", state, token, profile);
+
+    await waitOptional(
+      "save login info",
+      async () => {
+        const clicked = await evalJsFor(jsClickAny(["Not now", "No thanks"]), profile);
+        return clicked === true || clicked === "true";
+      },
+      15000,
+      state,
+      token,
+      profile
+    );
+    await waitOptional(
+      "terms",
+      async () => {
+        const clicked = await evalJsFor(jsClickAny(["Accept", "Agree", "I agree"]), profile);
+        return clicked === true || clicked === "true";
+      },
+      15000,
+      state,
+      token,
+      profile
+    );
+    await waitOptional(
+      "finish creating account",
+      async () => {
+        const clicked = await evalJsFor(
+          jsClickAny(["Finish creating your account", "Create account"]),
+          profile
+        );
+        return clicked === true || clicked === "true";
+      },
+      15000,
+      state,
+      token,
+      profile
+    );
+
+    await waitRequired(
+      "confirmation page",
+      async () => {
+        const seen = await evalJsFor(
+          jsHasAnyText([
+            "Confirm your account",
+            "Enter the confirmation code",
+            "Enter your code to sign up",
+            "enter the 6-digit code",
+          ]),
+          profile
+        );
+        return seen === true || seen === "true";
+      },
+      stepTimeout,
+      state,
+      token,
+      profile
+    );
+
+    setProfileStatus(
+      profile,
+      "Confirmation reached",
+      method === "method1" ? "Meta email OTP..." : "Muse login OTP..."
+    );
+    logP(profile, "Confirmation page reached (base Method-1)", "success");
+    return mail;
+  };
+
+  const runMetaCreationPass = async (token, state, mail, profile) => {
+    if (baseMethod(profile) === "method2") {
+      return await runMetaCreationPassBase2(token, state, mail, profile);
+    }
+    return await runMetaCreationPassBase1(token, state, mail, profile);
+  };
+
   const runMuseFlow = async (token, state, mail, profile) => {
+    const stepTimeout = Math.max(5000, Number(settings.pageWaitSeconds) * 1000 || 120000);
     setProfileStatus(profile, "Muse login", "Muse login email থেকে OTP আসছে...");
     callNativeProfile("loadUrl", profile, MUSE_URL);
     logP(profile, "Muse weblink opened", "info");
@@ -1440,7 +1707,7 @@ export default function App() {
       if (finishPage === true || finishPage === "true") {
         const name = randomName();
         await evalJsFor(jsFillVisibleInput(name), profile);
-        await evalJsFor(jsSelectYear, profile);
+        await setDobAll(state, token, profile);
         await evalJsFor(jsClickAny(["Confirm", "Continue"]), profile);
         logP(profile, `Muse finish page handled (${name})`, "success");
         await sleep(500);
@@ -1512,7 +1779,8 @@ export default function App() {
           break;
         }
         logP(profile, `Fresh mail: ${mail.email}`, "success");
-        setProfileStatus(profile, "Running", `${method === "method1" ? "Method-1" : "Method-5"} cycle ${state.cycle + 1}`);
+        const methodLabel = method === "method1" ? "Method-1" : "Method-5";
+        setProfileStatus(profile, "Running", `${methodLabel} · ${baseMethodLabel(profile)} cycle ${state.cycle + 1}`);
 
         const entryOk = await enterMetaLogin(token, state, profile);
         if (!entryOk) throw new WatchdogError("meta.ai login entry");
